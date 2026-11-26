@@ -1,0 +1,662 @@
+{
+  "Format": "ThemisRules baseline rules v2",
+  "Baseline": "Windows-Workstation",
+  "Rules": {
+    "WIN-UAC-001": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=1,ID=\"WIN-UAC-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\",Severity=\"Critical\",Type=\"DWord\",Value=1,ValueName=\"EnableLUA\"}"
+    },
+    "WIN-UAC-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-UAC-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\",Severity=\"High\",Type=\"DWord\",Value=2,ValueName=\"ConsentPromptBehaviorAdmin\"}"
+    },
+    "WIN-UAC-003": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=1,ID=\"WIN-UAC-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\",Type=\"DWord\",Value=1,ValueName=\"PromptOnSecureDesktop\"}"
+    },
+    "WIN-UAC-004": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-UAC-004\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\",Type=\"DWord\",Value=1,ValueName=\"FilterAdministratorToken\"}"
+    },
+    "WIN-UAC-005": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-UAC-005\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\",Severity=\"High\",Type=\"DWord\",Value=0,ValueName=\"LocalAccountTokenFilterPolicy\"}"
+    },
+    "WIN-UAC-006": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-UAC-006\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\",Type=\"DWord\",Value=0,ValueName=\"ConsentPromptBehaviorUser\"}"
+    },
+    "WIN-SYS-001": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"Between\",ID=\"WIN-SYS-001\",MacroLevel=\"L1\",Max=900,Min=1,Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\",Type=\"DWord\",Value=900,ValueName=\"InactivityTimeoutSecs\"}"
+    },
+    "WIN-SYS-002": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=\"0\",ID=\"WIN-SYS-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows NT\\\\CurrentVersion\\\\Winlogon\",Severity=\"High\",Type=\"String\",Value=\"0\",ValueName=\"AutoAdminLogon\"}"
+    },
+    "WIN-CRED-001": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-CRED-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\SecurityProviders\\\\WDigest\",Severity=\"Critical\",Type=\"DWord\",Value=0,ValueName=\"UseLogonCredential\"}"
+    },
+    "WIN-CRED-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-CRED-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Severity=\"High\",Type=\"DWord\",Value=5,ValueName=\"LmCompatibilityLevel\"}"
+    },
+    "WIN-CRED-003": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=1,ID=\"WIN-CRED-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"NoLMHash\"}"
+    },
+    "WIN-CRED-004": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=1,ID=\"WIN-CRED-004\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"RestrictAnonymousSAM\"}"
+    },
+    "WIN-CRED-005": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-CRED-005\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Type=\"DWord\",Value=1,ValueName=\"RestrictAnonymous\"}"
+    },
+    "WIN-CRED-006": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-CRED-006\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Type=\"DWord\",Value=0,ValueName=\"EveryoneIncludesAnonymous\"}"
+    },
+    "WIN-CRED-007": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-CRED-007\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Type=\"String\",Value=\"O:BAG:BAD:(A;;RC;;;BA)\",ValueName=\"RestrictRemoteSAM\"}"
+    },
+    "WIN-CRED-008": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=1,ID=\"WIN-CRED-008\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"LimitBlankPasswordUse\"}"
+    },
+    "WIN-CRED-009": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-CRED-009\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"RunAsPPL\"}"
+    },
+    "WIN-NET-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-NET-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Services\\\\LanmanServer\\\\Parameters\",Severity=\"Critical\",Type=\"DWord\",Value=0,ValueName=\"SMB1\"}"
+    },
+    "WIN-NET-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-NET-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Services\\\\LanmanServer\\\\Parameters\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"RequireSecuritySignature\"}"
+    },
+    "WIN-NET-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-NET-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Services\\\\LanmanWorkstation\\\\Parameters\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"RequireSecuritySignature\"}"
+    },
+    "WIN-NET-004": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-NET-004\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Services\\\\LanmanWorkstation\\\\Parameters\",Severity=\"High\",Type=\"DWord\",Value=0,ValueName=\"EnablePlainTextPassword\"}"
+    },
+    "WIN-NET-005": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-NET-005\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows NT\\\\DNSClient\",Type=\"DWord\",Value=0,ValueName=\"EnableMulticast\"}"
+    },
+    "WIN-NET-006": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-NET-006\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Services\\\\NetBT\\\\Parameters\",Type=\"DWord\",Value=2,ValueName=\"NodeType\"}"
+    },
+    "WIN-RDP-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-RDP-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows NT\\\\Terminal Services\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"UserAuthentication\"}"
+    },
+    "WIN-RDP-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-RDP-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows NT\\\\Terminal Services\",Type=\"DWord\",Value=3,ValueName=\"MinEncryptionLevel\"}"
+    },
+    "WIN-RDP-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-RDP-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows NT\\\\Terminal Services\",Type=\"DWord\",Value=0,ValueName=\"fAllowToGetHelp\"}"
+    },
+    "WIN-RDP-004": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-RDP-004\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows NT\\\\Terminal Services\",Type=\"DWord\",Value=1,ValueName=\"fPromptForPassword\"}"
+    },
+    "WIN-WRM-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-WRM-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\WinRM\\\\Client\",Severity=\"High\",Type=\"DWord\",Value=0,ValueName=\"AllowBasic\"}"
+    },
+    "WIN-WRM-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-WRM-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\WinRM\\\\Client\",Severity=\"High\",Type=\"DWord\",Value=0,ValueName=\"AllowUnencryptedTraffic\"}"
+    },
+    "WIN-WRM-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-WRM-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\WinRM\\\\Service\",Severity=\"High\",Type=\"DWord\",Value=0,ValueName=\"AllowBasic\"}"
+    },
+    "WIN-WRM-004": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-WRM-004\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\WinRM\\\\Service\",Severity=\"High\",Type=\"DWord\",Value=0,ValueName=\"AllowUnencryptedTraffic\"}"
+    },
+    "WIN-MAL-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-MAL-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\Explorer\",Severity=\"High\",Type=\"DWord\",Value=255,ValueName=\"NoDriveTypeAutoRun\"}"
+    },
+    "WIN-MAL-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-MAL-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\Explorer\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"NoAutorun\"}"
+    },
+    "WIN-MAL-003": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-MAL-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\Installer\",Severity=\"Critical\",Type=\"DWord\",Value=0,ValueName=\"AlwaysInstallElevated\"}"
+    },
+    "WIN-MAL-004": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-MAL-004\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\",Type=\"DWord\",Value=1,ValueName=\"PUAProtection\"}"
+    },
+    "WIN-MAL-005": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-MAL-005\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\System\",Type=\"DWord\",Value=1,ValueName=\"EnableSmartScreen\"}"
+    },
+    "WIN-MAL-006": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-MAL-006\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\System\",Type=\"String\",Value=\"Block\",ValueName=\"ShellSmartScreenLevel\"}"
+    },
+    "WIN-MAL-007": {
+      "MacroLevel": "L3",
+      "Rule": "{ID=\"WIN-MAL-007\",MacroLevel=\"L3\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows Script Host\\\\Settings\",Type=\"DWord\",Value=0,ValueName=\"Enabled\"}"
+    },
+    "WIN-LOG-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-LOG-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\\\\Audit\",Type=\"DWord\",Value=1,ValueName=\"ProcessCreationIncludeCmdLine_Enabled\"}"
+    },
+    "WIN-LOG-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-LOG-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\",Type=\"DWord\",Value=1,ValueName=\"SCENoApplyLegacyAuditPolicy\"}"
+    },
+    "WIN-LOG-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-LOG-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\PowerShell\\\\ScriptBlockLogging\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"EnableScriptBlockLogging\"}"
+    },
+    "WIN-LOG-004": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-LOG-004\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\PowerShell\\\\Transcription\",Type=\"DWord\",Value=1,ValueName=\"EnableTranscripting\"}"
+    },
+    "WIN-LOG-005": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-LOG-005\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\EventLog\\\\Security\",Type=\"DWord\",Value=196608,ValueName=\"MaxSize\"}"
+    },
+    "WIN-LOG-006": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-LOG-006\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\EventLog\\\\Application\",Type=\"DWord\",Value=32768,ValueName=\"MaxSize\"}"
+    },
+    "WIN-LOG-007": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-LOG-007\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\EventLog\\\\System\",Type=\"DWord\",Value=32768,ValueName=\"MaxSize\"}"
+    },
+    "WIN-PRV-001": {
+      "MacroLevel": "L2",
+      "Rule": "{Comparison=\"AtMost\",ID=\"WIN-PRV-001\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\DataCollection\",Type=\"DWord\",Value=1,ValueName=\"AllowTelemetry\"}"
+    },
+    "WIN-DEF-001": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-DEF-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Real-Time Protection\",Severity=\"Critical\",Type=\"DWord\",Value=0,ValueName=\"DisableRealtimeMonitoring\"}"
+    },
+    "WIN-DEF-002": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-DEF-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Real-Time Protection\",Severity=\"High\",Type=\"DWord\",Value=0,ValueName=\"DisableBehaviorMonitoring\"}"
+    },
+    "WIN-DEF-003": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-DEF-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Real-Time Protection\",Type=\"DWord\",Value=0,ValueName=\"DisableIOAVProtection\"}"
+    },
+    "WIN-DEF-004": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=0,ID=\"WIN-DEF-004\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Real-Time Protection\",Type=\"DWord\",Value=0,ValueName=\"DisableScriptScanning\"}"
+    },
+    "WIN-DEF-005": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-DEF-005\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Scan\",Type=\"DWord\",Value=0,ValueName=\"DisableRemovableDriveScanning\"}"
+    },
+    "WIN-DEF-006": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-DEF-006\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Scan\",Type=\"DWord\",Value=0,ValueName=\"DisableEmailScanning\"}"
+    },
+    "WIN-DEF-007": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-DEF-007\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\",Type=\"DWord\",Value=1,ValueName=\"ExploitGuard_ASR_Rules\"}"
+    },
+    "WIN-ASR-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-ASR-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Severity=\"High\",Type=\"String\",Value=\"1\",ValueName=\"9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2\"}"
+    },
+    "WIN-ASR-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-ASR-002\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Severity=\"High\",Type=\"String\",Value=\"1\",ValueName=\"56a863a9-875e-4185-98a7-b882c64b5ce5\"}"
+    },
+    "WIN-ASR-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-ASR-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"e6db77e5-3df2-4cf1-b95a-636979351e5b\"}"
+    },
+    "WIN-ASR-004": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-004\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"be9ba2d9-53ea-4cdc-84e5-9b1eeee46550\"}"
+    },
+    "WIN-ASR-005": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-005\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"d4f940ab-401b-4efc-aadc-ad5f3c50688a\"}"
+    },
+    "WIN-ASR-006": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-006\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"3b576869-a4ec-4529-8536-b80a7769e899\"}"
+    },
+    "WIN-ASR-007": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-007\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84\"}"
+    },
+    "WIN-ASR-008": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-008\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"d3e037e1-3eb8-44c8-a917-57927947596d\"}"
+    },
+    "WIN-ASR-009": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-009\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"5beb7efe-fd9a-4556-801d-275e5ffc04cc\"}"
+    },
+    "WIN-ASR-010": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-010\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b\"}"
+    },
+    "WIN-ASR-011": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-011\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4\"}"
+    },
+    "WIN-ASR-012": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ASR-012\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\ASR\\\\Rules\",Type=\"String\",Value=\"1\",ValueName=\"7674ba52-37eb-4a4f-a9a1-f0f9a1619a2c\"}"
+    },
+    "WIN-PRT-001": {
+      "MacroLevel": "L1",
+      "Rule": "{Default=1,ID=\"WIN-PRT-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows NT\\\\Printers\\\\PointAndPrint\",Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"RestrictDriverInstallationToAdministrators\"}"
+    },
+    "WIN-PRT-002": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-PRT-002\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows NT\\\\Printers\",Type=\"DWord\",Value=1,ValueName=\"RedirectionguardPolicy\"}"
+    },
+    "WIN-PRT-003": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-PRT-003\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows NT\\\\Printers\\\\RPC\",Type=\"DWord\",Value=0,ValueName=\"RpcUseNamedPipeProtocol\"}"
+    },
+    "WIN-KRB-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-KRB-001\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\\\\Kerberos\\\\Parameters\",Severity=\"High\",Type=\"DWord\",Value=2147483640,ValueName=\"SupportedEncryptionTypes\"}"
+    },
+    "WIN-CRED-012": {
+      "MacroLevel": "L2",
+      "Rule": "{AppliesIf={VbsCapable=true},ID=\"WIN-CRED-012\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\DeviceGuard\\\\Scenarios\\\\HypervisorEnforcedCodeIntegrity\",RequiresRestart=true,Severity=\"High\",Type=\"DWord\",Value=1,ValueName=\"Enabled\"}"
+    },
+    "WIN-CRED-013": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-CRED-013\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\\\\MSV1_0\",Type=\"DWord\",Value=2,ValueName=\"AuditReceivingNTLMTraffic\"}"
+    },
+    "WIN-CRED-014": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-CRED-014\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\\\\MSV1_0\",Type=\"DWord\",Value=1,ValueName=\"RestrictSendingNTLMTraffic\"}"
+    },
+    "WIN-SYS-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-SYS-003\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Policies\\\\System\",Severity=\"High\",Type=\"DWord\",Value=0,ValueName=\"EnableMPR\"}"
+    },
+    "WIN-SYS-004": {
+      "MacroLevel": "L1",
+      "Rule": "{AppliesIf={OSBuild={ge=26100}},Default=0,ID=\"WIN-SYS-004\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\Sudo\",Type=\"DWord\",Value=0,ValueName=\"Enabled\"}"
+    },
+    "WIN-NET-007": {
+      "MacroLevel": "L1",
+      "Rule": "{AppliesIf={OSBuild={ge=26100}},Default=1,ID=\"WIN-NET-007\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Services\\\\LanmanServer\\\\Parameters\",Type=\"DWord\",Value=1,ValueName=\"EnableAuthRateLimiter\"}"
+    },
+    "WIN-DEF-008": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-DEF-008\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Spynet\",Type=\"DWord\",Value=2,ValueName=\"SpynetReporting\"}"
+    },
+    "WIN-DEF-009": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-DEF-009\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Spynet\",Type=\"DWord\",Value=1,ValueName=\"SubmitSamplesConsent\"}"
+    },
+    "WIN-DEF-010": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-DEF-010\",MacroLevel=\"L2\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows Defender\\\\Windows Defender Exploit Guard\\\\Network Protection\",Type=\"DWord\",Value=1,ValueName=\"EnableNetworkProtection\"}"
+    },
+    "WIN-AUD-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-001\",MacroLevel=\"L1\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE923F-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-002\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE9237-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-003\",MacroLevel=\"L1\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE9235-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-004": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-004\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE922B-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-005": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-005\",MacroLevel=\"L1\",Setting=\"Failure\",Subcategory=\"{0CCE9217-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-006": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-006\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE9249-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-007": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-007\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE9216-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-008": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-008\",MacroLevel=\"L1\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE9215-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-009": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-009\",MacroLevel=\"L1\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE921C-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-010": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-010\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE921B-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-011": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-011\",MacroLevel=\"L1\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE9245-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-012": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-012\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE922F-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-013": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-013\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE9230-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-014": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-014\",MacroLevel=\"L1\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE9228-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-015": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-015\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE9210-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-016": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-016\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE9211-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-017": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-017\",MacroLevel=\"L1\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE9212-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-018": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-AUD-018\",MacroLevel=\"L1\",Setting=\"Success\",Subcategory=\"{0CCE9248-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-019": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-AUD-019\",MacroLevel=\"L2\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE9227-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-020": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-AUD-020\",MacroLevel=\"L2\",Setting=\"Failure\",Subcategory=\"{0CCE9244-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-AUD-021": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-AUD-021\",MacroLevel=\"L2\",Setting=\"SuccessAndFailure\",Subcategory=\"{0CCE9232-69AE-11D9-BED3-505054503030}\"}"
+    },
+    "WIN-ACC-001": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-ACC-001\",Key=\"PasswordHistorySize\",MacroLevel=\"L1\",Value=24}"
+    },
+    "WIN-ACC-002": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-ACC-002\",Key=\"MinimumPasswordAge\",MacroLevel=\"L1\",Value=1}"
+    },
+    "WIN-ACC-003": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-ACC-003\",Key=\"MinimumPasswordLength\",MacroLevel=\"L1\",Value=14}"
+    },
+    "WIN-ACC-004": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-ACC-004\",Key=\"PasswordComplexity\",MacroLevel=\"L1\",Value=1}"
+    },
+    "WIN-ACC-005": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-ACC-005\",Key=\"ClearTextPassword\",MacroLevel=\"L1\",Value=0}"
+    },
+    "WIN-ACC-006": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"Between\",ID=\"WIN-ACC-006\",Key=\"LockoutBadCount\",MacroLevel=\"L1\",Max=10,Min=1,Value=10}"
+    },
+    "WIN-ACC-007": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-ACC-007\",Key=\"LockoutDuration\",MacroLevel=\"L1\",Value=15}"
+    },
+    "WIN-ACC-008": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-ACC-008\",Key=\"ResetLockoutCount\",MacroLevel=\"L1\",Value=15}"
+    },
+    "WIN-ACC-009": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-ACC-009\",Key=\"EnableGuestAccount\",MacroLevel=\"L1\",Value=0}"
+    },
+    "WIN-ACC-010": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-ACC-010\",Key=\"LSAAnonymousNameLookup\",MacroLevel=\"L1\",Value=0}"
+    },
+    "WIN-ACC-011": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-ACC-011\",Key=\"AllowAdministratorLockout\",MacroLevel=\"L2\",Value=1}"
+    },
+    "WIN-URA-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-001\",MacroLevel=\"L1\",Principals=[],Right=\"SeTrustedCredManAccessPrivilege\"}"
+    },
+    "WIN-URA-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-002\",MacroLevel=\"L1\",Principals=[],Right=\"SeTcbPrivilege\",Severity=\"High\"}"
+    },
+    "WIN-URA-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-003\",MacroLevel=\"L1\",Principals=[],Right=\"SeCreateTokenPrivilege\",Severity=\"High\"}"
+    },
+    "WIN-URA-004": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-004\",MacroLevel=\"L1\",Principals=[],Right=\"SeCreatePermanentPrivilege\"}"
+    },
+    "WIN-URA-005": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-005\",MacroLevel=\"L1\",Principals=[],Right=\"SeEnableDelegationPrivilege\"}"
+    },
+    "WIN-URA-006": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-006\",MacroLevel=\"L1\",Principals=[],Right=\"SeRelabelPrivilege\"}"
+    },
+    "WIN-URA-007": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-007\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeDebugPrivilege\",Severity=\"High\"}"
+    },
+    "WIN-URA-008": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-008\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeLoadDriverPrivilege\",Severity=\"High\"}"
+    },
+    "WIN-URA-009": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-009\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeSecurityPrivilege\"}"
+    },
+    "WIN-URA-010": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-010\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeSystemEnvironmentPrivilege\"}"
+    },
+    "WIN-URA-011": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-011\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeProfileSingleProcessPrivilege\"}"
+    },
+    "WIN-URA-012": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-012\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeTakeOwnershipPrivilege\"}"
+    },
+    "WIN-URA-013": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-013\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeBackupPrivilege\"}"
+    },
+    "WIN-URA-014": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-014\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeRestorePrivilege\"}"
+    },
+    "WIN-URA-015": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-015\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeRemoteShutdownPrivilege\"}"
+    },
+    "WIN-URA-016": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-016\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\"],Right=\"SeCreatePagefilePrivilege\"}"
+    },
+    "WIN-URA-017": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-017\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\",\"S-1-5-32-555\"],Right=\"SeRemoteInteractiveLogonRight\"}"
+    },
+    "WIN-URA-018": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-018\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\",\"S-1-5-32-545\"],Right=\"SeInteractiveLogonRight\"}"
+    },
+    "WIN-URA-019": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-URA-019\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-544\",\"S-1-5-32-545\"],Right=\"SeShutdownPrivilege\"}"
+    },
+    "WIN-URA-020": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"Includes\",ID=\"WIN-URA-020\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-546\"],Right=\"SeDenyNetworkLogonRight\"}"
+    },
+    "WIN-URA-021": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"Includes\",ID=\"WIN-URA-021\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-546\"],Right=\"SeDenyBatchLogonRight\"}"
+    },
+    "WIN-URA-022": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"Includes\",ID=\"WIN-URA-022\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-546\"],Right=\"SeDenyServiceLogonRight\"}"
+    },
+    "WIN-URA-023": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"Includes\",ID=\"WIN-URA-023\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-546\"],Right=\"SeDenyInteractiveLogonRight\"}"
+    },
+    "WIN-URA-024": {
+      "MacroLevel": "L1",
+      "Rule": "{Comparison=\"Includes\",ID=\"WIN-URA-024\",MacroLevel=\"L1\",Principals=[\"S-1-5-32-546\"],Right=\"SeDenyRemoteInteractiveLogonRight\"}"
+    },
+    "WIN-URA-025": {
+      "MacroLevel": "L2",
+      "Rule": "{Comparison=\"Includes\",ID=\"WIN-URA-025\",MacroLevel=\"L2\",Principals=[\"S-1-5-113\"],Right=\"SeDenyNetworkLogonRight\"}"
+    },
+    "WIN-URA-026": {
+      "MacroLevel": "L2",
+      "Rule": "{Comparison=\"Includes\",ID=\"WIN-URA-026\",MacroLevel=\"L2\",Principals=[\"S-1-5-113\"],Right=\"SeDenyRemoteInteractiveLogonRight\"}"
+    },
+    "WIN-URA-027": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-URA-027\",MacroLevel=\"L2\",Principals=[\"S-1-5-32-544\",\"S-1-5-32-555\"],Right=\"SeNetworkLogonRight\"}"
+    },
+    "WIN-URA-028": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-URA-028\",MacroLevel=\"L2\",Principals=[\"S-1-5-32-544\",\"S-1-5-19\",\"S-1-5-20\",\"S-1-5-6\"],Right=\"SeImpersonatePrivilege\"}"
+    },
+    "WIN-URA-029": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-URA-029\",MacroLevel=\"L2\",Principals=[\"S-1-5-32-544\",\"S-1-5-19\",\"S-1-5-20\",\"S-1-5-6\"],Right=\"SeCreateGlobalPrivilege\"}"
+    },
+    "WIN-URA-030": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-URA-030\",MacroLevel=\"L2\",Principals=[],Right=\"SeLockMemoryPrivilege\"}"
+    },
+    "WIN-URA-031": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-URA-031\",MacroLevel=\"L2\",Principals=[\"S-1-5-32-544\"],Right=\"SeManageVolumePrivilege\"}"
+    },
+    "WIN-URA-032": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-URA-032\",MacroLevel=\"L2\",Principals=[\"S-1-5-32-544\",\"S-1-5-90-0\"],Right=\"SeIncreaseBasePriorityPrivilege\"}"
+    },
+    "WIN-FW-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-001\",MacroLevel=\"L1\",Profile=\"Domain\",Setting=\"Enabled\",Severity=\"High\",Value=\"True\"}"
+    },
+    "WIN-FW-002": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-002\",MacroLevel=\"L1\",Profile=\"Domain\",Setting=\"DefaultInboundAction\",Value=\"Block\"}"
+    },
+    "WIN-FW-003": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-003\",MacroLevel=\"L1\",Profile=\"Domain\",Setting=\"DefaultOutboundAction\",Value=\"Allow\"}"
+    },
+    "WIN-FW-004": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-FW-004\",MacroLevel=\"L2\",Profile=\"Domain\",Setting=\"LogBlocked\",Value=\"True\"}"
+    },
+    "WIN-FW-005": {
+      "MacroLevel": "L2",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-FW-005\",MacroLevel=\"L2\",Profile=\"Domain\",Setting=\"LogMaxSizeKilobytes\",Value=16384}"
+    },
+    "WIN-FW-006": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-006\",MacroLevel=\"L1\",Profile=\"Private\",Setting=\"Enabled\",Severity=\"High\",Value=\"True\"}"
+    },
+    "WIN-FW-007": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-007\",MacroLevel=\"L1\",Profile=\"Private\",Setting=\"DefaultInboundAction\",Value=\"Block\"}"
+    },
+    "WIN-FW-008": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-008\",MacroLevel=\"L1\",Profile=\"Private\",Setting=\"DefaultOutboundAction\",Value=\"Allow\"}"
+    },
+    "WIN-FW-009": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-FW-009\",MacroLevel=\"L2\",Profile=\"Private\",Setting=\"LogBlocked\",Value=\"True\"}"
+    },
+    "WIN-FW-010": {
+      "MacroLevel": "L2",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-FW-010\",MacroLevel=\"L2\",Profile=\"Private\",Setting=\"LogMaxSizeKilobytes\",Value=16384}"
+    },
+    "WIN-FW-011": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-011\",MacroLevel=\"L1\",Profile=\"Public\",Setting=\"Enabled\",Severity=\"High\",Value=\"True\"}"
+    },
+    "WIN-FW-012": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-012\",MacroLevel=\"L1\",Profile=\"Public\",Setting=\"DefaultInboundAction\",Value=\"Block\"}"
+    },
+    "WIN-FW-013": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-FW-013\",MacroLevel=\"L1\",Profile=\"Public\",Setting=\"DefaultOutboundAction\",Value=\"Allow\"}"
+    },
+    "WIN-FW-014": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-FW-014\",MacroLevel=\"L2\",Profile=\"Public\",Setting=\"LogBlocked\",Value=\"True\"}"
+    },
+    "WIN-FW-015": {
+      "MacroLevel": "L2",
+      "Rule": "{Comparison=\"AtLeast\",ID=\"WIN-FW-015\",MacroLevel=\"L2\",Profile=\"Public\",Setting=\"LogMaxSizeKilobytes\",Value=16384}"
+    },
+    "WIN-SVC-001": {
+      "MacroLevel": "L1",
+      "Rule": "{ID=\"WIN-SVC-001\",MacroLevel=\"L1\",StartupType=\"Disabled\",State=\"Stopped\"}"
+    },
+    "WIN-SVC-002": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-SVC-002\",MacroLevel=\"L2\",StartupType=\"Disabled\",State=\"Stopped\"}"
+    },
+    "WIN-SVC-003": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-SVC-003\",MacroLevel=\"L2\",StartupType=\"Disabled\",State=\"Stopped\"}"
+    },
+    "WIN-SVC-004": {
+      "MacroLevel": "L2",
+      "Rule": "{ID=\"WIN-SVC-004\",MacroLevel=\"L2\",StartupType=\"Disabled\",State=\"Stopped\"}"
+    },
+    "WIN-SVC-005": {
+      "MacroLevel": "L3",
+      "Rule": "{ID=\"WIN-SVC-005\",MacroLevel=\"L3\",StartupType=\"Disabled\",State=\"Stopped\"}"
+    },
+    "WIN-SVC-006": {
+      "MacroLevel": "L3",
+      "Rule": "{ID=\"WIN-SVC-006\",MacroLevel=\"L3\",StartupType=\"Disabled\",State=\"Stopped\"}"
+    },
+    "WIN-CRED-010": {
+      "MacroLevel": "L2",
+      "Rule": "{Action=\"Turn on Credential Guard (Group Policy: Device Guard > Turn On Virtualization Based Security), then restart\",AppliesIf={VbsCapable=true},Expected=true,Fact=\"CredentialGuardRunning\",ID=\"WIN-CRED-010\",MacroLevel=\"L2\",Severity=\"High\"}"
+    }
+  }
+}
