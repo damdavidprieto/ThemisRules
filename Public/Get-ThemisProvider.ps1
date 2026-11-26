@@ -1,4 +1,4 @@
-function Get-ThemisProvider {
+﻿function Get-ThemisProvider {
     <#
     .SYNOPSIS
         Lists the rule providers ThemisRules can dispatch to.

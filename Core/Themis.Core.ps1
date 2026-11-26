@@ -1,4 +1,4 @@
-# ThemisRules policy engine core.
+﻿# ThemisRules policy engine core.
 # Compliance auditing and enforcement for Windows, driven by JSON policies.
 #
 # Discovers the rule providers loaded from Providers/ and dispatches rules to them.

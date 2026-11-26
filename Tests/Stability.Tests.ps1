@@ -1,4 +1,4 @@
-# Rule IDs and MacroLevel of the shipped baseline are a contract: other tools refer to rules by ID.
+﻿# Rule IDs and MacroLevel of the shipped baseline are a contract: other tools refer to rules by ID.
 # Tests/Data/baseline-ids.json holds them. A test fails when an ID disappears or changes its MacroLevel, so the
 # change is made on purpose: update the snapshot in the same commit and add a CHANGELOG line under Changed.
 # New IDs are allowed without touching the snapshot.

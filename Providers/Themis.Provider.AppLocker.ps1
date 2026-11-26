@@ -1,4 +1,4 @@
-# ThemisRules AppLocker provider: one AppLocker rule collection of the local policy.
+﻿# ThemisRules AppLocker provider: one AppLocker rule collection of the local policy.
 #
 #   Collection       Exe, Script, Msi, Dll or Appx.
 #   Mode             AuditOnly (log what would be blocked), Enabled (block) or NotConfigured.

@@ -1,4 +1,4 @@
-# ThemisRules FirewallRule provider: one Windows Firewall rule for a program, owned by ThemisRules.
+﻿# ThemisRules FirewallRule provider: one Windows Firewall rule for a program, owned by ThemisRules.
 #
 #   DisplayName  Name of the rule. Themis only touches rules in its own group (ThemisRules), so a rule of
 #                Windows or of another program with the same name is never changed or removed.

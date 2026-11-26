@@ -1,4 +1,4 @@
-BeforeDiscovery {
+﻿BeforeDiscovery {
     $script:baselineFiles = Get-ChildItem -Path (Join-Path $PSScriptRoot '../Baselines') -Filter '*.json' |
         ForEach-Object { @{ Name = $_.BaseName; Path = $_.FullName } }
     $script:isWindowsHost = $IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop'

@@ -1,4 +1,4 @@
-# Themis Service Provider
+﻿# Themis Service Provider
 # Handles 'Service' type rules.
 # Actions supported: State (Running/Stopped), StartupType (Automatic/Manual/Disabled), Action = Absent.
 # AllowStricter = $true accepts a startup type stricter than StartupType (Disabled meets Manual).

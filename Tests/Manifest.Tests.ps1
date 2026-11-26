@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     $manifestPath = Join-Path $PSScriptRoot '../ThemisRules.psd1'
     $manifest = Import-PowerShellDataFile -Path $manifestPath
     $module = Import-Module $manifestPath -Force -PassThru

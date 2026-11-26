@@ -1,4 +1,4 @@
-function Get-ThemisBaseline {
+﻿function Get-ThemisBaseline {
     <#
     .SYNOPSIS
         Lists the baselines shipped with ThemisRules.

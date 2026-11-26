@@ -1,4 +1,4 @@
-# ThemisRules ScheduledTask provider: whether a scheduled task exists and is enabled.
+﻿# ThemisRules ScheduledTask provider: whether a scheduled task exists and is enabled.
 #
 #   TaskPath   Folder of the task, starting and ending with "\" (default "\").
 #   TaskName   Name of the task.

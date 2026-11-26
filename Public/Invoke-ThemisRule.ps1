@@ -1,4 +1,4 @@
-function Invoke-ThemisRule {
+﻿function Invoke-ThemisRule {
     <#
     .SYNOPSIS
         Checks one rule against this machine and, in Enforce mode, applies it. For tools that keep

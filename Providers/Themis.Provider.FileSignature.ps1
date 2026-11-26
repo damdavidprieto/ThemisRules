@@ -1,4 +1,4 @@
-# ThemisRules FileSignature provider: a file must have a valid digital signature, optionally from one publisher.
+﻿# ThemisRules FileSignature provider: a file must have a valid digital signature, optionally from one publisher.
 #
 #   Path          Path of the file; environment variables such as %ProgramFiles% are allowed.
 #   Publisher     Optional: text that the signer must contain, such as 'O=Microsoft Corporation'.

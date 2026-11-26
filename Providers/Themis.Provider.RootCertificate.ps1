@@ -1,4 +1,4 @@
-# ThemisRules RootCertificate provider: whether a certificate is in a trusted root store.
+﻿# ThemisRules RootCertificate provider: whether a certificate is in a trusted root store.
 #
 #   Thumbprint  SHA-1 thumbprint of the certificate (40 hexadecimal digits).
 #   Store       LocalMachine (default) or CurrentUser.

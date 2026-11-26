@@ -1,4 +1,4 @@
-function Restore-ThemisBackup {
+﻿function Restore-ThemisBackup {
     <#
     .SYNOPSIS
         Puts back the values that an Enforce run changed, from one of its backups.

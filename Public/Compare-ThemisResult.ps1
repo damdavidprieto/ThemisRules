@@ -1,4 +1,4 @@
-function Compare-ThemisResult {
+﻿function Compare-ThemisResult {
     <#
     .SYNOPSIS
         Compares two runs of the same policy and returns the rules whose compliance changed.

@@ -1,4 +1,4 @@
-# ThemisRules 2.1: structured antivirus data, console user, root certificates, driver names, the signature cache,
+﻿# ThemisRules 2.1: structured antivirus data, console user, root certificates, driver names, the signature cache,
 # reports in other languages, rule batches as an engine, and Test-ThemisPolicy -InputObject.
 
 BeforeAll {

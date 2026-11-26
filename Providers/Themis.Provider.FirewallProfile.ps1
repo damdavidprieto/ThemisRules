@@ -1,4 +1,4 @@
-# ThemisRules FirewallProfile provider: settings of the Domain, Private and Public Windows
+﻿# ThemisRules FirewallProfile provider: settings of the Domain, Private and Public Windows
 # Firewall profiles.
 #
 # Audit reads the effective settings (local settings merged with Group Policy). Enforce changes

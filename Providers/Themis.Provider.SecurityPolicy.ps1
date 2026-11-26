@@ -1,4 +1,4 @@
-# ThemisRules SecurityPolicy provider: password, account lockout and other [System Access]
+﻿# ThemisRules SecurityPolicy provider: password, account lockout and other [System Access]
 # settings of the local security policy (secedit).
 #
 # Only the keys below are accepted and values must be whole numbers, so a policy cannot write

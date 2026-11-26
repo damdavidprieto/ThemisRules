@@ -1,4 +1,4 @@
-# ThemisRules EventLog provider: maximum size of an event log.
+﻿# ThemisRules EventLog provider: maximum size of an event log.
 #
 #   LogName    Log name, for example Security or Microsoft-Windows-PowerShell/Operational.
 #   MaxSizeMB  Required maximum size in MB. A larger size is compliant, unless Exact is set.

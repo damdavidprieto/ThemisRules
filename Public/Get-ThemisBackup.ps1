@@ -1,4 +1,4 @@
-function Get-ThemisBackup {
+﻿function Get-ThemisBackup {
     <#
     .SYNOPSIS
         Lists the backups that Invoke-ThemisPolicy -Mode Enforce saved before changing the system.

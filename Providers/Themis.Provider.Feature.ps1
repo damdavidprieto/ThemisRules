@@ -1,4 +1,4 @@
-# ThemisRules Feature provider: Windows optional features (Get-WindowsOptionalFeature).
+﻿# ThemisRules Feature provider: Windows optional features (Get-WindowsOptionalFeature).
 #
 #   Feature   Feature name, for example SMB1Protocol or MicrosoftWindowsPowerShellV2Root.
 #   State     Disabled or Enabled.

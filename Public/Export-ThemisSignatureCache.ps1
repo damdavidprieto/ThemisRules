@@ -1,4 +1,4 @@
-function Export-ThemisSignatureCache {
+﻿function Export-ThemisSignatureCache {
     <#
     .SYNOPSIS
         Saves the signatures Themis has checked in this session, so the next session does not check them again.

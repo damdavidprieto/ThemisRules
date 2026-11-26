@@ -1,4 +1,4 @@
-# Fields that every rule may have, whatever its type.
+﻿# Fields that every rule may have, whatever its type.
 $script:ThemisCommonRuleFields = 'ID', 'Name', 'MacroLevel', 'Description', 'AppliesIf', 'DependsOn', 'RequiresRestart', 'Severity', 'References', 'Caution'
 
 function Test-ThemisPolicy {

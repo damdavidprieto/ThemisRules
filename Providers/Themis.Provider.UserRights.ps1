@@ -1,4 +1,4 @@
-# ThemisRules UserRights provider: User Rights Assignment of the local security policy (secedit).
+﻿# ThemisRules UserRights provider: User Rights Assignment of the local security policy (secedit).
 #
 # Principals are SIDs only (for example S-1-5-32-544 for Administrators): names depend on the
 # Windows language and could not be validated. Comparison:

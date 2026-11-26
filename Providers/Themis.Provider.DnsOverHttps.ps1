@@ -1,4 +1,4 @@
-# ThemisRules DnsOverHttps provider: the DNS over HTTPS template of one DNS server (Windows 11 and later).
+﻿# ThemisRules DnsOverHttps provider: the DNS over HTTPS template of one DNS server (Windows 11 and later).
 #
 #   ServerAddress       The IP address of the DNS server, for example 9.9.9.9.
 #   Template            Its DNS over HTTPS address, for example https://dns.quad9.net/dns-query.

@@ -1,4 +1,4 @@
-# ThemisRules AuditPolicy provider: Advanced Audit Policy subcategories (auditpol).
+﻿# ThemisRules AuditPolicy provider: Advanced Audit Policy subcategories (auditpol).
 #
 # Rules name the subcategory by GUID, because subcategory names depend on the Windows display
 # language. Setting is what must be audited: Success, Failure, SuccessAndFailure or NoAuditing.

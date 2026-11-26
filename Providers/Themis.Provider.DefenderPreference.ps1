@@ -1,4 +1,4 @@
-# ThemisRules DefenderPreference provider: a Microsoft Defender Antivirus setting, or one attack surface reduction
+﻿# ThemisRules DefenderPreference provider: a Microsoft Defender Antivirus setting, or one attack surface reduction
 # rule, read and changed with Get-MpPreference and Set-MpPreference.
 #
 #   Setting    A setting from the list below, such as PUAProtection or EnableNetworkProtection.

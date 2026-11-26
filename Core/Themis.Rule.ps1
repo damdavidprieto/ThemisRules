@@ -1,4 +1,4 @@
-# ThemisRules: evaluation of a single rule, shared by Invoke-ThemisPolicy and Invoke-ThemisRule.
+﻿# ThemisRules: evaluation of a single rule, shared by Invoke-ThemisPolicy and Invoke-ThemisRule.
 #
 # Besides the provider itself, a rule can carry:
 #   AppliesIf  conditions on facts about the machine, given by the caller with -Facts. When one is not

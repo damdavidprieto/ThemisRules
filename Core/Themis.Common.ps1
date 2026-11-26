@@ -1,4 +1,4 @@
-# ThemisRules shared helpers (private).
+﻿# ThemisRules shared helpers (private).
 #
 # Value comparison used by every provider, elevation check, the per-run cache, and thin
 # wrappers around auditpol, secedit and the firewall cmdlets. The wrappers are separate

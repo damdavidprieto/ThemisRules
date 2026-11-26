@@ -1,4 +1,4 @@
-function New-ThemisPolicy {
+﻿function New-ThemisPolicy {
     <#
     .SYNOPSIS
         Creates an empty ThemisRules policy file to add rules to.

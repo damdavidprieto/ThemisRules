@@ -1,4 +1,4 @@
-# ThemisRules LocalGroupMember provider: direct membership of an account in a local group.
+﻿# ThemisRules LocalGroupMember provider: direct membership of an account in a local group.
 #
 #   Group    SID of the local group, for example S-1-5-32-573 (Event Log Readers). SIDs keep rules
 #            independent of the Windows display language, where group names are translated.

@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
 
     function New-TestPolicy([string]$Path, [System.Collections.IDictionary]$Content) {

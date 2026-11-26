@@ -1,4 +1,4 @@
-# ThemisRules 2.0: built-in facts, rule batches, exceptions, severities, and the DefenderPreference and
+﻿# ThemisRules 2.0: built-in facts, rule batches, exceptions, severities, and the DefenderPreference and
 # DnsOverHttps providers.
 
 BeforeAll {

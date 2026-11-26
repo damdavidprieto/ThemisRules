@@ -1,4 +1,4 @@
-# ThemisRules SecureFolder provider: a folder that exists with exactly the given permissions.
+﻿# ThemisRules SecureFolder provider: a folder that exists with exactly the given permissions.
 #
 #   Path     Absolute path of the folder.
 #   Sddl     Its permissions (DACL) in SDDL, for example 'D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)'. They

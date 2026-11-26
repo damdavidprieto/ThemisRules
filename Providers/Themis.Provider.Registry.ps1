@@ -1,4 +1,4 @@
-# Themis Registry Provider
+﻿# Themis Registry Provider
 # Handles 'Registry' type rules for Themis Engine.
 #
 #   Path         Key (HKLM:\..., HKCU:\..., Registry::...). A '*' in the last segment matches every

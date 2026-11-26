@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Builds ThemisRules into output/ThemisRules, ready to install or publish.
 

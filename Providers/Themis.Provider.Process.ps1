@@ -1,4 +1,4 @@
-# Themis Process Provider
+﻿# Themis Process Provider
 # Handles 'Process' type rules.
 # Audits if a process is running. Enforce = Stop-Process.
 

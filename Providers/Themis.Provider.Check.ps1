@@ -1,4 +1,4 @@
-# ThemisRules Check provider: a condition someone has to fix by hand, such as Secure Boot in the
+﻿# ThemisRules Check provider: a condition someone has to fix by hand, such as Secure Boot in the
 # firmware or BitLocker. Enforce never changes anything.
 #
 #   Fact       Name of a fact passed with -Facts, for example SecureBootOn.

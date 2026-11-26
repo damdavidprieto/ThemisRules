@@ -1,4 +1,4 @@
-function Export-ThemisReport {
+﻿function Export-ThemisReport {
     <#
     .SYNOPSIS
         Saves Invoke-ThemisPolicy results as a JSON, CSV or HTML report.

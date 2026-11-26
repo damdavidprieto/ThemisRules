@@ -1,4 +1,4 @@
-# ThemisRules: facts about this machine, for AppliesIf conditions and Check rules.
+﻿# ThemisRules: facts about this machine, for AppliesIf conditions and Check rules.
 #
 # A fact is a value that describes the machine (OSBuild, SecureBootOn, BitLockerSystemDrive...). The caller can
 # pass facts with -Facts; any built-in fact that a rule uses and the caller did not give is read here, once per
