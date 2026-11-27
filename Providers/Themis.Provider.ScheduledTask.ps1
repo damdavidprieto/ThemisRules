@@ -44,6 +44,89 @@ function Set-ThemisScheduledTaskState {
     }
 }
 
+function Get-ThemisScheduledTaskProblem {
+    <#
+    .SYNOPSIS
+        Why a scheduled task rule cannot be evaluated, or $null when it can.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][string]$Ensure,
+        [Parameter(Mandatory = $true)]$Rule
+    )
+
+    if ($Path -notmatch '^\\([^\\/:*?"<>|]+\\)*$' -or $Name -notmatch '^[^\\/:*?"<>|]+$') {
+        return "TaskPath must start and end with '\' and TaskName must be a plain name: '$Path' '$Name'."
+    }
+    if ($Ensure -notin 'Disabled', 'Enabled', 'Absent', 'Present') {
+        return "Ensure must be Disabled, Enabled, Absent or Present: '$Ensure'."
+    }
+    if ($Ensure -eq 'Present' -and -not $Rule.Xml) { return 'Ensure Present needs the task definition in Xml.' }
+    return $null
+}
+
+function Test-ThemisScheduledTaskEnsure {
+    <#
+    .SYNOPSIS
+        Whether a task, as it is now (Task, or $null when missing; State), meets Ensure.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory = $true)][string]$Ensure, $Task, [string]$State)
+
+    switch ($Ensure) {
+        'Disabled' { return (-not $Task -or $State -eq 'Disabled') }
+        'Enabled' { return ([bool]$Task -and $State -ne 'Disabled') }
+        'Absent' { return (-not $Task) }
+        'Present' { return [bool]$Task }
+    }
+}
+
+function Get-ThemisScheduledTaskPrevious {
+    <#
+    .SYNOPSIS
+        How to put a task back: its old state, or its whole definition when the task was removed.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param($Task, [Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Name, [Parameter(Mandatory = $true)][string]$Ensure, [string]$State)
+
+    if (-not $Task) { return [ordered]@{ TaskPath = $Path; TaskName = $Name; Ensure = 'Absent' } }
+    if ($Ensure -eq 'Absent') { return [ordered]@{ TaskPath = $Path; TaskName = $Name; Ensure = 'Present'; Xml = $Task.Xml } }
+    if ($State -eq 'Disabled') { return [ordered]@{ TaskPath = $Path; TaskName = $Name; Ensure = 'Disabled' } }
+    return [ordered]@{ TaskPath = $Path; TaskName = $Name; Ensure = 'Enabled' }
+}
+
+function Invoke-ThemisScheduledTaskChange {
+    <#
+    .SYNOPSIS
+        Enforce: applies Ensure to a task. Returns 'NeedsElevation' when Windows refuses for lack of rights; other
+        errors are thrown.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Called by the provider only in Enforce mode, after the engine has asked ShouldProcess.')]
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][string]$Ensure,
+        [string]$Xml
+    )
+
+    try {
+        Set-ThemisScheduledTaskState -TaskPath $Path -TaskName $Name -Ensure $Ensure -Xml $Xml -Confirm:$false
+        return 'Changed'
+    }
+    catch [System.UnauthorizedAccessException] { return 'NeedsElevation' }
+    catch {
+        if ("$($_.Exception.Message)" -match 'Access is denied|Acceso denegado|0x80070005') { return 'NeedsElevation' }
+        throw
+    }
+}
+
 function Invoke-ThemisScheduledTaskRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
@@ -55,23 +138,13 @@ function Invoke-ThemisScheduledTaskRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $path = if ($Rule.TaskPath) { "$($Rule.TaskPath)" } else { '\' }
     $name = "$($Rule.TaskName)"
     $ensure = if ($Rule.Ensure) { "$($Rule.Ensure)" } else { 'Disabled' }
-    if ($path -notmatch '^\\([^\\/:*?"<>|]+\\)*$' -or $name -notmatch '^[^\\/:*?"<>|]+$') {
-        $result.Status = 'Error'
-        $result.Reason = "TaskPath must start and end with '\' and TaskName must be a plain name: '$path' '$name'."
-        return $result
-    }
-    if ($ensure -notin 'Disabled', 'Enabled', 'Absent', 'Present') {
-        $result.Status = 'Error'
-        $result.Reason = "Ensure must be Disabled, Enabled, Absent or Present: '$ensure'."
-        return $result
-    }
-    if ($ensure -eq 'Present' -and -not $Rule.Xml) {
-        $result.Status = 'Error'
-        $result.Reason = 'Ensure Present needs the task definition in Xml.'
+    $problem = Get-ThemisScheduledTaskProblem -Path $path -Name $name -Ensure $ensure -Rule $Rule
+    if ($problem) {
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason $problem
         return $result
     }
     $full = "$path$name"
@@ -81,69 +154,38 @@ function Invoke-ThemisScheduledTaskRule {
         $state = if ($task) { $task.State } else { 'Missing' }
         $result.Actual = $state
         $result.Data = @{ State = $state }
-        $compliant = switch ($ensure) {
-            'Disabled' { -not $task -or $state -eq 'Disabled' }
-            'Enabled' { $task -and $state -ne 'Disabled' }
-            'Absent' { -not $task }
-            'Present' { [bool]$task }
-        }
-        if ($compliant) {
-            $result.Status = 'Compliant'
+        if (Test-ThemisScheduledTaskEnsure -Ensure $ensure -Task $task -State $state) {
+            Set-ThemisProviderStatus -Result $result -Status 'Compliant' -Reason $(if ($task) { "$full is $state." } else { "$full does not exist." })
             $result.IsCompliant = $true
-            $result.Reason = if ($task) { "$full is $state." } else { "$full does not exist." }
             return $result
         }
-        $result.Status = 'Non-Compliant'
-        $result.Reason = if ($task) { "$full is $state; required: $ensure." } else { "$full does not exist; required: $ensure." }
+        Set-ThemisProviderStatus -Result $result -Status 'Non-Compliant' -Reason $(if ($task) { "$full is $state; required: $ensure." } else { "$full does not exist; required: $ensure." })
         if ($Mode -ne 'Enforce') { return $result }
         if (-not $task -and $ensure -eq 'Enabled') {
-            $result.Status = 'EnforceFailed'
-            $result.Reason = "$full does not exist, so it cannot be enabled."
+            Set-ThemisProviderStatus -Result $result -Status 'EnforceFailed' -Reason "$full does not exist, so it cannot be enabled."
             return $result
         }
 
-        try { Set-ThemisScheduledTaskState -TaskPath $path -TaskName $name -Ensure $ensure -Xml "$($Rule.Xml)" -Confirm:$false }
-        catch [System.UnauthorizedAccessException] {
-            $result.Status = 'NeedsElevation'
-            $result.Reason = "Changing $full requires an elevated session (Run as administrator)."
+        if ((Invoke-ThemisScheduledTaskChange -Path $path -Name $name -Ensure $ensure -Xml "$($Rule.Xml)") -eq 'NeedsElevation') {
+            Set-ThemisProviderStatus -Result $result -Status 'NeedsElevation' -Reason "Changing $full requires an elevated session (Run as administrator)."
             return $result
-        }
-        catch {
-            if ("$($_.Exception.Message)" -match 'Access is denied|Acceso denegado|0x80070005') {
-                $result.Status = 'NeedsElevation'
-                $result.Reason = "Changing $full requires an elevated session (Run as administrator)."
-                return $result
-            }
-            throw
         }
 
         $after = Get-ThemisScheduledTaskState -TaskPath $path -TaskName $name
         $afterState = if ($after) { $after.State } else { 'Missing' }
         $result.Actual = $afterState
         $result.Data = @{ State = $afterState }
-        $ok = switch ($ensure) {
-            'Disabled' { -not $after -or $afterState -eq 'Disabled' }
-            'Enabled' { $after -and $afterState -ne 'Disabled' }
-            'Absent' { -not $after }
-            'Present' { [bool]$after }
-        }
-        if (-not $ok) {
-            $result.Status = 'EnforceFailed'
-            $result.Reason = "$full is still $afterState."
+        if (-not (Test-ThemisScheduledTaskEnsure -Ensure $ensure -Task $after -State $afterState)) {
+            Set-ThemisProviderStatus -Result $result -Status 'EnforceFailed' -Reason "$full is still $afterState."
             return $result
         }
-        # How to put it back: the old state, or the whole definition when the task was removed.
-        $result.Previous = if (-not $task) { [ordered]@{ TaskPath = $path; TaskName = $name; Ensure = 'Absent' } }
-        elseif ($ensure -eq 'Absent') { [ordered]@{ TaskPath = $path; TaskName = $name; Ensure = 'Present'; Xml = $task.Xml } }
-        elseif ($state -eq 'Disabled') { [ordered]@{ TaskPath = $path; TaskName = $name; Ensure = 'Disabled' } }
-        else { [ordered]@{ TaskPath = $path; TaskName = $name; Ensure = 'Enabled' } }
-        $result.Status = 'Fixed'
+        $result.Previous = Get-ThemisScheduledTaskPrevious -Task $task -Path $path -Name $name -Ensure $ensure -State $state
+        Set-ThemisProviderStatus -Result $result -Status 'Fixed'
         $result.IsCompliant = $true
         $result.Reason = "$full is now $(if ($after) { $afterState } else { 'removed' })."
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }
