@@ -1,4 +1,4 @@
-# ThemisRules 2.2: rules of a shipped baseline up to a hardening level.
+﻿# ThemisRules 2.2: rules of a shipped baseline up to a hardening level.
 
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
@@ -38,5 +38,26 @@ Describe 'Get-ThemisBaseline -MacroLevel' {
 
     It 'refuses a level that is not L1 to L5' {
         { Get-ThemisBaseline -Name Windows-Workstation -MacroLevel L9 } | Should -Throw
+    }
+}
+
+Describe 'WIN-NET-007 reads the policy that Microsoft documents' {
+    It 'checks EnableAuthRateLimiter in the Lanman Server policy key, with 1 as the default' {
+        $rule = @($script:policy.RegistryRules) | Where-Object ID -EQ 'WIN-NET-007'
+        $rule.Path | Should -Be 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanServer'
+        $rule.ValueName | Should -Be 'EnableAuthRateLimiter'
+        $rule.Default | Should -Be 1
+    }
+
+    It 'takes a missing policy key as the Windows default, and a policy that disables the limiter as non-compliant' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+        $path = 'TestRegistry:\ThemisNetRateLimiter'
+        Remove-Item -Path $path -Recurse -ErrorAction SilentlyContinue
+        $rule = @{ ID = 'WIN-NET-007'; Name = 'Rate limiter'; Path = $path; ValueName = 'EnableAuthRateLimiter'; Value = 1; Type = 'DWord'; Default = 1 }
+        (Invoke-ThemisRule -Type Registry -Rule $rule).Status | Should -Be 'Compliant'
+
+        New-Item -Path $path -Force | Out-Null
+        New-ItemProperty -Path $path -Name 'EnableAuthRateLimiter' -Value 0 -PropertyType DWord | Out-Null
+        (Invoke-ThemisRule -Type Registry -Rule $rule).Status | Should -Be 'Non-Compliant'
+        Remove-Item -Path $path -Recurse -ErrorAction SilentlyContinue
     }
 }

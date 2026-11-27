@@ -7,11 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `Get-ThemisBaseline -MacroLevel L1` (L1 to L5): the rules of the Windows workstation baseline up to that level, one object per rule with its ID, section, name, level, severity and source. The selection is the one of `Invoke-ThemisPolicy -MacroLevel`.
+- Every rule of the baseline names its source in `References`; the stability test fails for a rule without one.
+
+### Changed
+- **Stable rules** are in `Tests/Data/baseline-rules.json` (it was `baseline-ids.json`). It keeps each rule's MacroLevel and its values, not only its ID and level: a change to a value fails the stability test until the list is updated in the same commit. The fields `Name`, `Description`, `Caution` and `References` are not part of it.
+- **`WIN-NET-007`** (SMB failed-logon delay) reads and writes `HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer\EnableAuthRateLimiter`, where the Policy CSP `LanmanServer/EnableAuthRateLimiter` documents the policy (1 is the default; Windows 11 24H2 and later). It checked `HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters`, which the documentation gives only for the delay: a policy that disables the limiter was not seen. The value is still 1.
+- **References checked** against Microsoft Learn and the CIS benchmark: `WIN-DEF-008` (value 2 kept: Advanced membership, CIS 1.5.3), `WIN-DEF-009` (value 1 kept: the Policy CSP default, send safe samples), `WIN-CRED-012` (value 1 kept: the recommended settings of Microsoft Learn) and `WIN-MAL-007` (value 0 kept: no Microsoft or CIS item was found, so it is a hardening choice). The other rules still name their setting in the Microsoft Security Baseline; those names were not checked one by one.
+- Every `.ps1` and `.psm1` file starts with a UTF-8 byte order mark, so Windows PowerShell 5.1 reads accented text correctly.
+- Internal: the long functions of the engine and of the providers are split into named steps. No result changes.
+- README: Enforce rule by rule (what Enforce does with each status), the `Manual` status, the facts added in 2.1, the service signature cache, the report options, and the exports of 2.1 that were not documented (`Get-ThemisProvider`, `Get-ThemisServiceProgram`, `Export-ThemisSignatureCache`, `Import-ThemisSignatureCache`).
+
 ## [2.1.0] - 2026-11-26
 
 ### Added
 - **`Caution`** on rules: what the rule can break when it is enforced. The Windows workstation baseline marks the rules that can cut off remote administration or network access (WIN-UAC-005, WIN-CRED-002, WIN-NET-*, WIN-RDP-001, WIN-WRM-*, WIN-SVC-001, WIN-FW-001/006/011, WIN-URA-017, and at L2 WIN-URA-025 to 027 and WIN-ACC-011).
-- **Stable rules.** `Tests/Data/baseline-rules.json` lists every baseline rule with its MacroLevel and its values (everything except name, description, caution and sources). A test fails when a rule disappears, changes its level or changes any value, so such a change is made on purpose: update the list in the same commit and add a line under Changed saying what changed and why. New rules need no change there.
+- **Stable rule IDs.** `Tests/Data/baseline-ids.json` lists the ID and MacroLevel of every baseline rule. A test fails when an ID disappears or changes its level, so such a change is made on purpose: update the list in the same commit and add a line under Changed. New IDs need no change there.
 - `AntivirusProducts` fact: every registered antivirus as `{ Name, Enabled, UpToDate }`. `DefenderMode` is always
   `Active`, `Passive`, `Off`, `EDR Block` or `Unknown` (`$null` when it cannot be read).
 - `ConsoleUser`, `ConsoleUserSid` and `ConsoleUserIsAdministrator`: the account at the screen, also when an elevated

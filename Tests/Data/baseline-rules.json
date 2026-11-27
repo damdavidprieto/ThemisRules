@@ -300,7 +300,7 @@
     },
     "WIN-NET-007": {
       "MacroLevel": "L1",
-      "Rule": "{AppliesIf={OSBuild={ge=26100}},Default=1,ID=\"WIN-NET-007\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Services\\\\LanmanServer\\\\Parameters\",Type=\"DWord\",Value=1,ValueName=\"EnableAuthRateLimiter\"}"
+      "Rule": "{AppliesIf={OSBuild={ge=26100}},Default=1,ID=\"WIN-NET-007\",MacroLevel=\"L1\",Path=\"HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\LanmanServer\",Type=\"DWord\",Value=1,ValueName=\"EnableAuthRateLimiter\"}"
     },
     "WIN-DEF-008": {
       "MacroLevel": "L1",
