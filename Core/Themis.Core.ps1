@@ -213,12 +213,22 @@ function Invoke-ThemisPolicy {
     Write-Verbose "Total rules after filtering: $($allRules.Count)"
     $Facts = Resolve-ThemisFact -Facts $Facts -Rules $allRules -NoCollection:$NoFactCollection
     $exceptionMap = Get-ThemisExceptionMap -Exceptions $Exceptions -RuleIds @($allRules | ForEach-Object { "$($_.ID)" })
-    $results = @()
     $backupRules = [System.Collections.Generic.List[object]]::new()
-    $backupFile = $null
     $prior = @{}
 
     # 3. Execution
+    $run = @{
+        Prior           = $prior
+        Results         = [System.Collections.Generic.List[object]]::new()
+        BackupRules     = $backupRules
+        BackupFile      = $null
+        Facts           = $Facts
+        PolicyName      = $policyName
+        PolicyPath      = $PolicyPath
+        BackupPath      = $BackupPath
+        NoBackup        = [bool]$NoBackup
+        RollbackOnFailure = [bool]$RollbackOnFailure
+    }
 
     foreach ($rule in $allRules) {
         $type = $rule._ProviderType
@@ -235,41 +245,61 @@ function Invoke-ThemisPolicy {
             $ruleMode = 'Audit'
         }
 
-        try {
-            $res = Invoke-ThemisRuleCore -Type $type -Rule $rule -Mode $ruleMode -Facts $Facts -Prior $prior
-            $res = ConvertTo-ThemisExceptedResult -Result $res -Exception $exception
-            $prior["$($rule.ID)"] = $res
-
-            $obj = New-ThemisPolicyResult -Rule $rule -Type $type -Result $res
-            $results += $obj
-            Add-ThemisBackupEntry -Rule $rule -Type $type -Result $res -Entry $obj -Backups $backupRules
-
-            if (@($res.Previous).Count -and -not $NoBackup) {
-                # The backup is written after every change, not at the end: if the run stops
-                # halfway (error, Ctrl+C, power cut), the values changed so far can still be restored.
-                $backupFile = Save-ThemisBackup -Folder $BackupPath -PolicyName $policyName -PolicyPath $PolicyPath -Entries $backupRules -File $backupFile -Confirm:$false
-                foreach ($entry in $backupRules) { $entry.Result.Backup = $backupFile }
-            }
-
-            # -RollbackOnFailure: a policy is applied whole or not at all. When a change fails, the ones made in
-            # this run are put back, newest first, and the remaining rules are not run.
-            if ($RollbackOnFailure -and $ruleMode -eq 'Enforce' -and $res.Status -in 'EnforceFailed', 'Error') {
-                Write-Warning "[Themis] $($rule.ID) failed ($($res.Status)); undoing the $($backupRules.Count) change(s) made in this run."
-                Invoke-ThemisPolicyRollback -Entries $backupRules -Facts $Facts
-                break
-            }
-        }
-        catch {
-            Write-Error "Dispatch Error ($type / $($rule.ID)): $_"
-        }
+        if (Invoke-ThemisPolicyStep -Rule $rule -RuleMode $ruleMode -Exception $exception -Run $run) { break }
     }
 
     # 4. The backup of the values Enforce changed was written as each rule ran (see above).
-    if ($backupFile) {
-        Write-Verbose "Previous values saved to $backupFile. Restore them with Restore-ThemisBackup -Path '$backupFile'."
+    if ($run.BackupFile) {
+        Write-Verbose "Previous values saved to $($run.BackupFile). Restore them with Restore-ThemisBackup -Path '$($run.BackupFile)'."
     }
 
-    return $results
+    return @($run.Results)
+}
+
+function Invoke-ThemisPolicyStep {
+    <#
+    .SYNOPSIS
+        Runs one rule of a policy run: evaluates it (or applies it in Enforce mode), records its result and restore
+        rules, saves the backup, and undoes the run when asked (-RollbackOnFailure). Returns $true when the run must stop.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]$Rule,
+        [Parameter(Mandatory = $true)][string]$RuleMode,
+        $Exception,
+        [Parameter(Mandatory = $true)][hashtable]$Run
+    )
+
+    $type = $Rule._ProviderType
+    try {
+        $res = Invoke-ThemisRuleCore -Type $type -Rule $Rule -Mode $RuleMode -Facts $Run.Facts -Prior $Run.Prior
+        $res = ConvertTo-ThemisExceptedResult -Result $res -Exception $Exception
+        $Run.Prior["$($Rule.ID)"] = $res
+
+        $obj = New-ThemisPolicyResult -Rule $Rule -Type $type -Result $res
+        $Run.Results.Add($obj)
+        Add-ThemisBackupEntry -Rule $Rule -Type $type -Result $res -Entry $obj -Backups $Run.BackupRules
+
+        if (@($res.Previous).Count -and -not $Run.NoBackup) {
+            # The backup is written after every change, not at the end: if the run stops
+            # halfway (error, Ctrl+C, power cut), the values changed so far can still be restored.
+            $Run.BackupFile = Save-ThemisBackup -Folder $Run.BackupPath -PolicyName $Run.PolicyName -PolicyPath $Run.PolicyPath -Entries $Run.BackupRules -File $Run.BackupFile -Confirm:$false
+            foreach ($entry in $Run.BackupRules) { $entry.Result.Backup = $Run.BackupFile }
+        }
+
+        # -RollbackOnFailure: a policy is applied whole or not at all. When a change fails, the ones made in
+        # this run are put back, newest first, and the remaining rules are not run.
+        if ($Run.RollbackOnFailure -and $RuleMode -eq 'Enforce' -and $res.Status -in 'EnforceFailed', 'Error') {
+            Write-Warning "[Themis] $($Rule.ID) failed ($($res.Status)); undoing the $($Run.BackupRules.Count) change(s) made in this run."
+            Invoke-ThemisPolicyRollback -Entries $Run.BackupRules -Facts $Run.Facts
+            return $true
+        }
+    }
+    catch {
+        Write-Error "Dispatch Error ($type / $($Rule.ID)): $_"
+    }
+    return $false
 }
 
 function Get-ThemisPolicyRule {

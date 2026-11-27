@@ -79,6 +79,101 @@ function Get-ThemisAsrAction {
     return $null
 }
 
+function Get-ThemisDefenderRuleTarget {
+    <#
+    .SYNOPSIS
+        The value a Defender rule wants, or the reason the rule cannot be evaluated (Problem).
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([Parameter(Mandatory = $true)]$Rule)
+
+    $asr = "$($Rule.AsrRule)"
+    $setting = "$($Rule.Setting)"
+    if ($asr) {
+        if ($asr -notmatch '^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$') {
+            return [pscustomobject]@{ Problem = "AsrRule must be the GUID of an attack surface reduction rule: '$asr'."; Wanted = $null }
+        }
+        $actionName = if ($Rule.AsrAction) { "$($Rule.AsrAction)" } else { 'Block' }
+        if ($actionName -eq 'Absent') { return [pscustomobject]@{ Problem = $null; Wanted = $null } }
+        if ($script:ThemisAsrActions.ContainsKey($actionName)) { return [pscustomobject]@{ Problem = $null; Wanted = $script:ThemisAsrActions[$actionName] } }
+        return [pscustomobject]@{ Problem = "AsrAction must be Block, Audit, Warn, Disabled or Absent: '$actionName'."; Wanted = $null }
+    }
+    if (-not $script:ThemisDefenderSettings.ContainsKey($setting)) {
+        return [pscustomobject]@{ Problem = "Setting must be one of $((@($script:ThemisDefenderSettings.Keys) | Sort-Object) -join ', '): '$setting'."; Wanted = $null }
+    }
+    if ($script:ThemisDefenderSettings[$setting] -eq 'Bool') {
+        if ("$($Rule.Value)" -notin 'True', 'False', '1', '0') { return [pscustomobject]@{ Problem = "$setting takes true or false: '$($Rule.Value)'."; Wanted = $null } }
+        return [pscustomobject]@{ Problem = $null; Wanted = ("$($Rule.Value)" -in 'True', '1') }
+    }
+    $min, $max = $script:ThemisDefenderSettings[$setting] -split '-'
+    $number = 0
+    if (-not [int]::TryParse("$($Rule.Value)", [ref]$number) -or $number -lt [int]$min -or $number -gt [int]$max) {
+        return [pscustomobject]@{ Problem = "$setting takes a whole number from $min to $max`: '$($Rule.Value)'."; Wanted = $null }
+    }
+    return [pscustomobject]@{ Problem = $null; Wanted = $number }
+}
+
+function Get-ThemisDefenderState {
+    <#
+    .SYNOPSIS
+        What Defender has now for a rule: the value read (Current and Actual), the data to report, whether it
+        complies (Compliant), and how to say it (Label and Want).
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]$Rule,
+        [Parameter(Mandatory = $true)]$Preference,
+        [AllowNull()]$Wanted
+    )
+
+    $asr = "$($Rule.AsrRule)"
+    $setting = "$($Rule.Setting)"
+    if ($asr) {
+        $current = Get-ThemisAsrAction -Preference $Preference -Id $asr
+        $name = @($script:ThemisAsrActions.Keys | Where-Object { $script:ThemisAsrActions[$_] -eq $current }) | Select-Object -First 1
+        $want = if ($null -eq $Wanted) { 'not configured' } else { "$($Rule.AsrAction)" }
+        if (-not $want -or $want -eq '') { $want = 'Block' }
+        return @{
+            Current   = $current
+            Actual    = if ($null -eq $current) { 'NotConfigured' } else { $name }
+            Data      = @{ AsrRule = $asr; Action = $current }
+            Compliant = ($current -eq $Wanted)
+            Label     = "Attack surface reduction rule $asr"
+            Want      = $want
+        }
+    }
+
+    $current = $Preference.$setting
+    $isBool = $script:ThemisDefenderSettings[$setting] -eq 'Bool'
+    if ($isBool) { $current = [bool]$current } elseif ($null -ne $current) { $current = [int]$current }
+    $compliant = if ($isBool) { $current -eq $Wanted }
+    else { (Test-ThemisValue -Actual $current -Rule ([pscustomobject]@{ Value = $Wanted; Comparison = $Rule.Comparison; Min = $Rule.Min; Max = $Rule.Max })).Match }
+    return @{
+        Current   = $current
+        Actual    = $current
+        Data      = @{ Setting = $setting; Value = $current }
+        Compliant = $compliant
+        Label     = "Defender setting $setting"
+        Want      = "$Wanted"
+    }
+}
+
+function Invoke-ThemisDefenderChange {
+    <#
+    .SYNOPSIS
+        Enforce: sets the Defender setting, or the attack surface reduction rule, to the wanted value.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Called by the provider only in Enforce mode, after the engine has asked ShouldProcess.')]
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)]$Rule, [AllowNull()]$Wanted)
+
+    $asr = "$($Rule.AsrRule)"
+    if ($asr) { Set-ThemisMpPreference -AsrRule $asr -AsrAction $Wanted -Confirm:$false }
+    else { Set-ThemisMpPreference -Setting "$($Rule.Setting)" -Value $Wanted -Confirm:$false }
+}
+
 function Invoke-ThemisDefenderPreferenceRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
@@ -90,112 +185,66 @@ function Invoke-ThemisDefenderPreferenceRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $asr = "$($Rule.AsrRule)"
-    $setting = "$($Rule.Setting)"
-    $problem = $null
-    $wanted = $null
-    if ($asr) {
-        if ($asr -notmatch '^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$') { $problem = "AsrRule must be the GUID of an attack surface reduction rule: '$asr'." }
-        else {
-            $actionName = if ($Rule.AsrAction) { "$($Rule.AsrAction)" } else { 'Block' }
-            if ($actionName -eq 'Absent') { $wanted = $null }
-            elseif ($script:ThemisAsrActions.ContainsKey($actionName)) { $wanted = $script:ThemisAsrActions[$actionName] }
-            else { $problem = "AsrAction must be Block, Audit, Warn, Disabled or Absent: '$actionName'." }
-        }
+    $target = Get-ThemisDefenderRuleTarget -Rule $Rule
+    if ($target.Problem) {
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason $target.Problem
+        return $result
     }
-    elseif (-not $script:ThemisDefenderSettings.ContainsKey($setting)) {
-        $problem = "Setting must be one of $((@($script:ThemisDefenderSettings.Keys) | Sort-Object) -join ', '): '$setting'."
-    }
-    else {
-        $kind = $script:ThemisDefenderSettings[$setting]
-        if ($kind -eq 'Bool') {
-            if ("$($Rule.Value)" -notin 'True', 'False', '1', '0') { $problem = "$setting takes true or false: '$($Rule.Value)'." }
-            else { $wanted = "$($Rule.Value)" -in 'True', '1' }
-        }
-        else {
-            $min, $max = $kind -split '-'
-            $number = 0
-            if (-not [int]::TryParse("$($Rule.Value)", [ref]$number) -or $number -lt [int]$min -or $number -gt [int]$max) { $problem = "$setting takes a whole number from $min to $max`: '$($Rule.Value)'." }
-            else { $wanted = $number }
-        }
-    }
-    if ($problem) { $result.Status = 'Error'; $result.Reason = $problem; return $result }
+    $wanted = $target.Wanted
 
     try {
         # With another antivirus as the main one, Defender's settings do nothing.
         $defender = (Read-ThemisFactSource -Source 'Antivirus').DefenderActive
         if ($defender -eq $false) {
-            $result.Status = 'NotApplicable'
+            Set-ThemisProviderStatus -Result $result -Status 'NotApplicable' -Reason 'Microsoft Defender is not the active antivirus on this machine.'
             $result.IsCompliant = $true
-            $result.Reason = 'Microsoft Defender is not the active antivirus on this machine.'
             return $result
         }
         $preference = Get-ThemisMpPreference
         if ($null -eq $preference) {
-            $result.Status = 'NotApplicable'
+            Set-ThemisProviderStatus -Result $result -Status 'NotApplicable' -Reason 'Microsoft Defender Antivirus is not available on this machine.'
             $result.IsCompliant = $true
-            $result.Reason = 'Microsoft Defender Antivirus is not available on this machine.'
             return $result
         }
 
-        if ($asr) {
-            $current = Get-ThemisAsrAction -Preference $preference -Id $asr
-            $name = @($script:ThemisAsrActions.Keys | Where-Object { $script:ThemisAsrActions[$_] -eq $current }) | Select-Object -First 1
-            $result.Actual = if ($null -eq $current) { 'NotConfigured' } else { $name }
-            $result.Data = @{ AsrRule = $asr; Action = $current }
-            $compliant = $current -eq $wanted
-            $label = "Attack surface reduction rule $asr"
-            $want = if ($null -eq $wanted) { 'not configured' } else { "$($Rule.AsrAction)" }
-            if (-not $want -or $want -eq '') { $want = 'Block' }
-        }
-        else {
-            $current = $preference.$setting
-            if ($script:ThemisDefenderSettings[$setting] -eq 'Bool') { $current = [bool]$current } elseif ($null -ne $current) { $current = [int]$current }
-            $result.Actual = $current
-            $result.Data = @{ Setting = $setting; Value = $current }
-            $compliant = if ($script:ThemisDefenderSettings[$setting] -eq 'Bool') { $current -eq $wanted } else { (Test-ThemisValue -Actual $current -Rule ([pscustomobject]@{ Value = $wanted; Comparison = $Rule.Comparison; Min = $Rule.Min; Max = $Rule.Max })).Match }
-            $label = "Defender setting $setting"
-            $want = "$wanted"
-        }
-        if ($compliant) {
-            $result.Status = 'Compliant'
+        $state = Get-ThemisDefenderState -Rule $Rule -Preference $preference -Wanted $wanted
+        $result.Actual = $state.Actual
+        $result.Data = $state.Data
+        if ($state.Compliant) {
+            Set-ThemisProviderStatus -Result $result -Status 'Compliant' -Reason "$($state.Label) is $($result.Actual)."
             $result.IsCompliant = $true
-            $result.Reason = "$label is $($result.Actual)."
             return $result
         }
-        $result.Status = 'Non-Compliant'
-        $result.Reason = "$label is $($result.Actual); required: $want."
+        Set-ThemisProviderStatus -Result $result -Status 'Non-Compliant' -Reason "$($state.Label) is $($result.Actual); required: $($state.Want)."
         if ($Mode -ne 'Enforce') { return $result }
         if (-not (Test-ThemisElevated)) {
-            $result.Status = 'NeedsElevation'
-            $result.Reason = 'Changing Defender settings requires an elevated session (Run as administrator).'
+            Set-ThemisProviderStatus -Result $result -Status 'NeedsElevation' -Reason 'Changing Defender settings requires an elevated session (Run as administrator).'
             return $result
         }
 
-        if ($asr) { Set-ThemisMpPreference -AsrRule $asr -AsrAction $wanted -Confirm:$false }
-        else { Set-ThemisMpPreference -Setting $setting -Value $wanted -Confirm:$false }
+        Invoke-ThemisDefenderChange -Rule $Rule -Wanted $wanted
         $after = Get-ThemisMpPreference
-        $now = if ($asr) { Get-ThemisAsrAction -Preference $after -Id $asr } else { $after.$setting }
-        if ($null -ne $now -and -not $asr) { $now = if ($script:ThemisDefenderSettings[$setting] -eq 'Bool') { [bool]$now } else { [int]$now } }
+        $now = if ($asr) { Get-ThemisAsrAction -Preference $after -Id $asr } else { $after."$($Rule.Setting)" }
+        if ($null -ne $now -and -not $asr) { $now = if ($script:ThemisDefenderSettings["$($Rule.Setting)"] -eq 'Bool') { [bool]$now } else { [int]$now } }
         if ($now -ne $wanted) {
-            $result.Status = 'EnforceFailed'
-            $result.Reason = "$label did not change: Tamper Protection or a Group Policy may keep it."
+            Set-ThemisProviderStatus -Result $result -Status 'EnforceFailed' -Reason "$($state.Label) did not change: Tamper Protection or a Group Policy may keep it."
             return $result
         }
+
         $result.Previous = if ($asr) {
-            $back = if ($null -eq $current) { 'Absent' } else { @($script:ThemisAsrActions.Keys | Where-Object { $script:ThemisAsrActions[$_] -eq $current }) | Select-Object -First 1 }
+            $back = if ($null -eq $state.Current) { 'Absent' } else { @($script:ThemisAsrActions.Keys | Where-Object { $script:ThemisAsrActions[$_] -eq $state.Current }) | Select-Object -First 1 }
             [ordered]@{ AsrRule = $asr; AsrAction = $back }
         }
-        else { [ordered]@{ Setting = $setting; Value = $current } }
-        $result.Actual = if ($asr) { $want } else { $wanted }
-        $result.Status = 'Fixed'
+        else { [ordered]@{ Setting = "$($Rule.Setting)"; Value = $state.Current } }
+        $result.Actual = if ($asr) { $state.Want } else { $wanted }
+        Set-ThemisProviderStatus -Result $result -Status 'Fixed'
         $result.IsCompliant = $true
-        $result.Reason = "$label is now $want."
+        $result.Reason = "$($state.Label) is now $($state.Want)."
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }
