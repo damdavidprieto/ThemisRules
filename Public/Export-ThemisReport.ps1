@@ -97,30 +97,7 @@
             }
         }
 
-        $total = $results.Count
-        # An accepted deviation is neither a pass nor a failure: it is left out of the scores.
-        $counted = @($results | Where-Object { $_.Status -ne 'Excepted' })
-        $compliant = @($counted | Where-Object IsCompliant).Count
-        $weights = @{ Low = 1; Medium = 2; High = 3; Critical = 4 }
-        $weightOf = { param($r) $w = $weights["$($r.Severity)"]; if ($w) { $w } else { 2 } }
-        $all = 0; $passed = 0
-        foreach ($r in $counted) { $w = & $weightOf $r; $all += $w; if ($r.IsCompliant) { $passed += $w } }
-        $bySeverity = [ordered]@{}
-        foreach ($level in 'Critical', 'High', 'Medium', 'Low') {
-            $bySeverity[$level] = @($counted | Where-Object { -not $_.IsCompliant -and $(if ($_.Severity) { "$($_.Severity)" } else { 'Medium' }) -eq $level }).Count
-        }
-        $summary = [ordered]@{
-            Generated     = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
-            Policies      = @($results | Select-Object -ExpandProperty Policy -Unique)
-            Total         = $total
-            Compliant     = $compliant
-            NonCompliant  = $counted.Count - $compliant
-            Excepted      = $total - $counted.Count
-            Score         = if ($counted.Count -gt 0) { [math]::Round(100 * $compliant / $counted.Count, 1) } else { 0 }
-            WeightedScore = if ($all -gt 0) { [math]::Round(100 * $passed / $all, 1) } else { 0 }
-            NonCompliantBySeverity = $bySeverity
-        }
-
+        $summary = Get-ThemisReportSummary -Results $results
         $parent = Split-Path -Path $Path -Parent
         if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
 
@@ -130,63 +107,133 @@
                     ConvertTo-Json -Depth 5 | Set-Content -Path $Path -Encoding UTF8
             }
             'Csv' {
-                # Values that start with = + - @ or a tab/CR are read as formulas by spreadsheets
-                # (CSV injection). Registry text can come from anyone who can write the value, so
-                # such values get a leading apostrophe, the usual neutralisation.
-                $safe = foreach ($r in $results) {
-                    $copy = [ordered]@{}
-                    foreach ($prop in $r.PSObject.Properties) {
-                        $value = $prop.Value
-                        if ($value -is [string] -and $value -match '^[=+\-@\t\r]') { $value = "'" + $value }
-                        $copy[$prop.Name] = $value
-                    }
-                    [PSCustomObject]$copy
-                }
-                $safe | Export-Csv -Path $Path -NoTypeInformation -Encoding UTF8
+                ConvertTo-ThemisCsvSafe -Results $results | Export-Csv -Path $Path -NoTypeInformation -Encoding UTF8
             }
             'Html' {
-                # Every value is encoded, also titles and labels: nothing from the system or the caller becomes markup.
-                $encode = { param($value) [System.Net.WebUtility]::HtmlEncode("$(@($value) -join ', ')") }
-                $english = @{
-                    Policy = 'Policy'; Generated = 'Generated'; Compliance = 'Compliance'; Of = 'of'; Rules = 'rules'; Excepted = 'excepted'
-                    Weighted = 'Weighted by severity'; NotCompliant = 'Not compliant'; MacroLevel = 'Level'
-                }
-                $label = { param($key) if ($Labels.ContainsKey($key)) { "$($Labels[$key])" } elseif ($english.ContainsKey($key)) { $english[$key] } else { $key } }
-                $show = { param($value) if ($null -ne $value -and $ValueLabels.ContainsKey("$value")) { "$($ValueLabels["$value"])" } else { $value } }
-                $statusColumn = [array]::IndexOf([string[]]$Columns, 'Status') + 1
-                $header = ($Columns | ForEach-Object { "<th>$(& $encode (& $label $_))</th>" }) -join ''
-                $rows = foreach ($r in $results) {
-                    $class = if ($r.Status -eq 'Excepted') { 'exc' } elseif ($r.IsCompliant) { 'ok' } else { 'fail' }
-                    $cells = foreach ($column in $Columns) {
-                        $value = if ($r.PSObject.Properties[$column]) { $r.$column } else { $null }
-                        if ($column -in 'Status', 'Severity') { $value = & $show $value }
-                        "<td>$(& $encode $value)</td>"
-                    }
-                    "<tr class='$class'>$($cells -join '')</tr>"
-                }
-                $policyNames = & $encode ($summary.Policies -join ', ')
-                $color = if ($statusColumn -gt 0) { "tr.ok td:nth-child($statusColumn){color:#1a7f37}tr.fail td:nth-child($statusColumn){color:#cf222e}tr.exc td:nth-child($statusColumn){color:#9a6700}" } else { '' }
-                $severities = ($bySeverity.Keys | ForEach-Object { "$($bySeverity[$_]) $(& $show $_)" }) -join ', '
-                $excepted = if ($summary.Excepted) { ", $($summary.Excepted) $(& $label 'Excepted')" } else { '' }
-                @"
+                ConvertTo-ThemisHtmlReport -Results $results -Summary $summary -Title $Title -Language $Language -Labels $Labels -ValueLabels $ValueLabels -Columns $Columns |
+                    Set-Content -Path $Path -Encoding UTF8
+            }
+        }
+
+        Get-Item -Path $Path
+    }
+}
+
+function Get-ThemisReportSummary {
+    <#
+    .SYNOPSIS
+        The totals, scores and severities of a report.
+    .DESCRIPTION
+        An accepted deviation is neither a pass nor a failure: it is left out of the scores.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param([Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$Results)
+
+    $total = @($Results).Count
+    $counted = @($Results | Where-Object { $_.Status -ne 'Excepted' })
+    $compliant = @($counted | Where-Object IsCompliant).Count
+    $weights = @{ Low = 1; Medium = 2; High = 3; Critical = 4 }
+    $weightOf = { param($r) $w = $weights["$($r.Severity)"]; if ($w) { $w } else { 2 } }
+    $all = 0; $passed = 0
+    foreach ($r in $counted) { $w = & $weightOf $r; $all += $w; if ($r.IsCompliant) { $passed += $w } }
+    $bySeverity = [ordered]@{}
+    foreach ($level in 'Critical', 'High', 'Medium', 'Low') {
+        $bySeverity[$level] = @($counted | Where-Object { -not $_.IsCompliant -and $(if ($_.Severity) { "$($_.Severity)" } else { 'Medium' }) -eq $level }).Count
+    }
+    return [ordered]@{
+        Generated     = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+        Policies      = @($Results | Select-Object -ExpandProperty Policy -Unique)
+        Total         = $total
+        Compliant     = $compliant
+        NonCompliant  = $counted.Count - $compliant
+        Excepted      = $total - $counted.Count
+        Score         = if ($counted.Count -gt 0) { [math]::Round(100 * $compliant / $counted.Count, 1) } else { 0 }
+        WeightedScore = if ($all -gt 0) { [math]::Round(100 * $passed / $all, 1) } else { 0 }
+        NonCompliantBySeverity = $bySeverity
+    }
+}
+
+function ConvertTo-ThemisCsvSafe {
+    <#
+    .SYNOPSIS
+        The results with their text values made safe for a spreadsheet.
+    .DESCRIPTION
+        Values that start with = + - @ or a tab/CR are read as formulas by spreadsheets (CSV injection). Registry
+        text can come from anyone who can write the value, so such values get a leading apostrophe, the usual
+        neutralisation.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$Results)
+
+    foreach ($r in $Results) {
+        $copy = [ordered]@{}
+        foreach ($prop in $r.PSObject.Properties) {
+            $value = $prop.Value
+            if ($value -is [string] -and $value -match '^[=+\-@\t\r]') { $value = "'" + $value }
+            $copy[$prop.Name] = $value
+        }
+        [PSCustomObject]$copy
+    }
+}
+
+function ConvertTo-ThemisHtmlReport {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Labels and ValueLabels are used inside the script blocks that build the HTML.')]
+    <#
+    .SYNOPSIS
+        The HTML page of a report. Every value is encoded, also the titles and the labels.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$Results,
+        [Parameter(Mandatory = $true)]$Summary,
+        [string]$Title,
+        [string]$Language,
+        [hashtable]$Labels,
+        [hashtable]$ValueLabels,
+        [string[]]$Columns
+    )
+
+    # Every value is encoded, also titles and labels: nothing from the system or the caller becomes markup.
+    $encode = { param($value) [System.Net.WebUtility]::HtmlEncode("$(@($value) -join ', ')") }
+    $english = @{
+        Policy = 'Policy'; Generated = 'Generated'; Compliance = 'Compliance'; Of = 'of'; Rules = 'rules'; Excepted = 'excepted'
+        Weighted = 'Weighted by severity'; NotCompliant = 'Not compliant'; MacroLevel = 'Level'
+    }
+    $label = { param($key) if ($Labels.ContainsKey($key)) { "$($Labels[$key])" } elseif ($english.ContainsKey($key)) { $english[$key] } else { $key } }
+    $show = { param($value) if ($null -ne $value -and $ValueLabels.ContainsKey("$value")) { "$($ValueLabels["$value"])" } else { $value } }
+    $statusColumn = [array]::IndexOf([string[]]$Columns, 'Status') + 1
+    $header = ($Columns | ForEach-Object { "<th>$(& $encode (& $label $_))</th>" }) -join ''
+    $rows = foreach ($r in $Results) {
+        $class = if ($r.Status -eq 'Excepted') { 'exc' } elseif ($r.IsCompliant) { 'ok' } else { 'fail' }
+        $cells = foreach ($column in $Columns) {
+            $value = if ($r.PSObject.Properties[$column]) { $r.$column } else { $null }
+            if ($column -in 'Status', 'Severity') { $value = & $show $value }
+            "<td>$(& $encode $value)</td>"
+        }
+        "<tr class='$class'>$($cells -join '')</tr>"
+    }
+    $policyNames = & $encode ($Summary.Policies -join ', ')
+    $color = if ($statusColumn -gt 0) { "tr.ok td:nth-child($statusColumn){color:#1a7f37}tr.fail td:nth-child($statusColumn){color:#cf222e}tr.exc td:nth-child($statusColumn){color:#9a6700}" } else { '' }
+    $severities = ($Summary.NonCompliantBySeverity.Keys | ForEach-Object { "$($Summary.NonCompliantBySeverity[$_]) $(& $show $_)" }) -join ', '
+    $excepted = if ($Summary.Excepted) { ", $($Summary.Excepted) $(& $label 'Excepted')" } else { '' }
+    $counted = $Summary.Total - $Summary.Excepted
+    return @"
 <!DOCTYPE html>
 <html lang="$Language"><head><meta charset="utf-8"><title>$(& $encode $Title)</title>
 <style>body{font-family:Segoe UI,Arial,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}
 th,td{border:1px solid #ccc;padding:6px;text-align:left}$color</style>
 </head><body>
 <h1>$(& $encode $Title)</h1>
-<p>$(& $encode (& $label 'Policy')): $policyNames<br>$(& $encode (& $label 'Generated')): $($summary.Generated)<br>
-$(& $encode (& $label 'Compliance')): <strong>$($summary.Score)%</strong> ($compliant $(& $encode (& $label 'Of')) $($counted.Count) $(& $encode (& $label 'Rules'))$(& $encode $excepted))<br>
-$(& $encode (& $label 'Weighted')): <strong>$($summary.WeightedScore)%</strong><br>
+<p>$(& $encode (& $label 'Policy')): $policyNames<br>$(& $encode (& $label 'Generated')): $($Summary.Generated)<br>
+$(& $encode (& $label 'Compliance')): <strong>$($Summary.Score)%</strong> ($($Summary.Compliant) $(& $encode (& $label 'Of')) $counted $(& $encode (& $label 'Rules'))$(& $encode $excepted))<br>
+$(& $encode (& $label 'Weighted')): <strong>$($Summary.WeightedScore)%</strong><br>
 $(& $encode (& $label 'NotCompliant')): $(& $encode $severities)</p>
 <table><thead><tr>$header</tr></thead>
 <tbody>
 $($rows -join "`n")
 </tbody></table></body></html>
-"@ | Set-Content -Path $Path -Encoding UTF8
-            }
-        }
-
-        Get-Item -Path $Path
-    }
+"@
 }
