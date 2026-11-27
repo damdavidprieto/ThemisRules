@@ -9,13 +9,7 @@
 function Invoke-ThemisCheckRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
     $null = $Mode   # Checks are the same in both modes: they are never applied.
     $result = New-ThemisProviderResult

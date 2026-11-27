@@ -244,13 +244,7 @@ function Get-ThemisRegistryComplianceReason {
 function Invoke-ThemisRegistryRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Mode # Audit, Enforce
-    )
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
     $result = New-ThemisProviderResult
     $problem = Get-ThemisRegistryRuleProblem -Rule $Rule -Mode $Mode

@@ -8,13 +8,7 @@
 function Invoke-ThemisAuditPolicyRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
     $result = New-ThemisProviderResult
     $names = @{ 0 = 'NoAuditing'; 1 = 'Success'; 2 = 'Failure'; 3 = 'SuccessAndFailure' }

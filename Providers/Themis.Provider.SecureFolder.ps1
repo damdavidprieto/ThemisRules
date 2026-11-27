@@ -54,13 +54,7 @@ function Set-ThemisFolderDacl {
 function Invoke-ThemisSecureFolderRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
     $result = New-ThemisProviderResult
     $path = "$($Rule.Path)"

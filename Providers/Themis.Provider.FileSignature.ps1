@@ -22,13 +22,7 @@ function Get-ThemisFileSignature {
 function Invoke-ThemisFileSignatureRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
     $null = $Mode   # Nothing to apply: a signature cannot be fixed by enforcing.
     $result = New-ThemisProviderResult
