@@ -190,10 +190,9 @@ function Invoke-ThemisPolicy {
     }
 
     if ($Strict) {
-        $problems = @(Test-ThemisPolicy -Path $PolicyPath)
-        if ($problems.Count) {
-            Write-Error ("[Themis] The policy has $($problems.Count) problem(s) and -Strict is set; nothing was run. " +
-                (@($problems | Select-Object -First 5 | ForEach-Object { "$($_.Section) $($_.ID): $($_.Problem)" }) -join ' | '))
+        $problem = Get-ThemisPolicyStrictProblem -Path $PolicyPath
+        if ($problem) {
+            Write-Error $problem
             return $null
         }
     }
@@ -217,18 +216,7 @@ function Invoke-ThemisPolicy {
     $prior = @{}
 
     # 3. Execution
-    $run = @{
-        Prior           = $prior
-        Results         = [System.Collections.Generic.List[object]]::new()
-        BackupRules     = $backupRules
-        BackupFile      = $null
-        Facts           = $Facts
-        PolicyName      = $policyName
-        PolicyPath      = $PolicyPath
-        BackupPath      = $BackupPath
-        NoBackup        = [bool]$NoBackup
-        RollbackOnFailure = [bool]$RollbackOnFailure
-    }
+    $run = New-ThemisPolicyRun -Prior $prior -BackupRules $backupRules -Facts $Facts -PolicyName $policyName -PolicyPath $PolicyPath -BackupPath $BackupPath -NoBackup:$NoBackup -RollbackOnFailure:$RollbackOnFailure
 
     foreach ($rule in $allRules) {
         $type = $rule._ProviderType
@@ -254,6 +242,54 @@ function Invoke-ThemisPolicy {
     }
 
     return @($run.Results)
+}
+
+function Get-ThemisPolicyStrictProblem {
+    <#
+    .SYNOPSIS
+        The error that -Strict reports for a policy with problems, or $null when the policy is valid.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $problems = @(Test-ThemisPolicy -Path $Path)
+    if (-not $problems.Count) { return $null }
+    return ("[Themis] The policy has $($problems.Count) problem(s) and -Strict is set; nothing was run. " +
+        (@($problems | Select-Object -First 5 | ForEach-Object { "$($_.Section) $($_.ID): $($_.Problem)" }) -join ' | '))
+}
+
+function New-ThemisPolicyRun {
+    <#
+    .SYNOPSIS
+        The state of one policy run, shared by its rules: the prior results, the results, the backup and the options.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an in-memory state object; changes nothing on the system.')]
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)][hashtable]$Prior,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.Generic.List[object]]$BackupRules,
+        $Facts,
+        [Parameter(Mandatory = $true)][string]$PolicyName,
+        [Parameter(Mandatory = $true)][string]$PolicyPath,
+        [Parameter(Mandatory = $true)][string]$BackupPath,
+        [switch]$NoBackup,
+        [switch]$RollbackOnFailure
+    )
+
+    return @{
+        Prior             = $Prior
+        Results           = [System.Collections.Generic.List[object]]::new()
+        BackupRules       = $BackupRules
+        BackupFile        = $null
+        Facts             = $Facts
+        PolicyName        = $PolicyName
+        PolicyPath        = $PolicyPath
+        BackupPath        = $BackupPath
+        NoBackup          = [bool]$NoBackup
+        RollbackOnFailure = [bool]$RollbackOnFailure
+    }
 }
 
 function Invoke-ThemisPolicyStep {
