@@ -49,7 +49,7 @@ function Invoke-ThemisDnsOverHttpsRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $address = "$($Rule.ServerAddress)"
     $template = "$($Rule.Template)"
     $ensure = if ($Rule.Ensure) { "$($Rule.Ensure)" } else { 'Present' }
@@ -110,8 +110,7 @@ function Invoke-ThemisDnsOverHttpsRule {
         $result.Reason = if ($ensure -eq 'Present') { "$address now uses DNS over HTTPS at $template." } else { "The DNS over HTTPS template of $address was removed." }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

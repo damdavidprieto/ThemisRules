@@ -78,7 +78,7 @@ function Invoke-ThemisLocalGroupMemberRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $sidPattern = '^S-1-\d+(-\d+)+$'
     $group = "$($Rule.Group)"
@@ -146,8 +146,7 @@ function Invoke-ThemisLocalGroupMemberRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

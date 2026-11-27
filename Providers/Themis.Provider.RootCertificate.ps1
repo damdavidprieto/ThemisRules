@@ -65,7 +65,7 @@ function Invoke-ThemisRootCertificateRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $thumb = "$($Rule.Thumbprint)".ToUpperInvariant() -replace '\s', ''
     $store = if ($Rule.Store) { "$($Rule.Store)" } else { 'LocalMachine' }
     $ensure = if ($Rule.Ensure) { "$($Rule.Ensure)" } else { 'Absent' }
@@ -124,8 +124,7 @@ function Invoke-ThemisRootCertificateRule {
         $result.Reason = if ($ensure -eq 'Absent') { "Removed $($current.Subject) from the $store root store." } else { "Added $thumb to the $store root store." }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

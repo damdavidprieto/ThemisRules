@@ -16,7 +16,7 @@ function Invoke-ThemisAuditPolicyRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $names = @{ 0 = 'NoAuditing'; 1 = 'Success'; 2 = 'Failure'; 3 = 'SuccessAndFailure' }
     $required = @{ 'NoAuditing' = 0; 'Success' = 1; 'Failure' = 2; 'SuccessAndFailure' = 3 }
 
@@ -80,8 +80,7 @@ function Invoke-ThemisAuditPolicyRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
 
     return $result

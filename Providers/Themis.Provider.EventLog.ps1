@@ -51,7 +51,7 @@ function Invoke-ThemisEventLogRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $name = "$($Rule.LogName)"
     if ($name -notmatch '^[A-Za-z0-9 ._/-]+$') {
@@ -112,8 +112,7 @@ function Invoke-ThemisEventLogRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

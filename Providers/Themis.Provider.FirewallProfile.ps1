@@ -29,7 +29,7 @@ function Invoke-ThemisFirewallProfileRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $profileName = "$($Rule.Profile)"
     $setting = "$($Rule.Setting)"
@@ -102,8 +102,7 @@ function Invoke-ThemisFirewallProfileRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
 
     return $result

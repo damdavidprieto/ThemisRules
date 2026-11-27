@@ -46,7 +46,7 @@ function Invoke-ThemisFeatureRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $name = "$($Rule.Feature)"
     if ($name -notmatch '^[A-Za-z0-9._-]+$') {

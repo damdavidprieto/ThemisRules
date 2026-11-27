@@ -220,6 +220,27 @@ function Invoke-ThemisRegistryChange {
     }
 }
 
+function Get-ThemisRegistryComplianceReason {
+    <#
+    .SYNOPSIS
+        The reason a registry rule complies: the value, the default that meets the rule, or how many keys comply.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]$Rule,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$Readable,
+        [Parameter(Mandatory = $true)][hashtable]$Checks,
+        [bool]$Wildcard
+    )
+
+    $first = $Checks[$Readable[0].Path]
+    if ($Rule.Ensure -eq 'Absent') { return "Value '$($Rule.ValueName)' is not set." }
+    if ($first.ByDefault) { return "Not set; the Windows default ($($Rule.Default)) meets the rule." }
+    if ($Wildcard) { return "Every matching key complies (required: $($first.Expected))." }
+    return "Value is $($Readable[0].Value) (required: $($first.Expected))."
+}
+
 function Invoke-ThemisRegistryRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
@@ -269,12 +290,7 @@ function Invoke-ThemisRegistryRule {
         else { $result.Actual = "$($readable.Count - $failing.Count) of $($states.Count) keys comply" }
 
         if ($failing.Count -eq 0) {
-            $first = $checks[$readable[0].Path]
-            $reason = if ($Rule.Ensure -eq 'Absent') { "Value '$($Rule.ValueName)' is not set." }
-            elseif ($first.ByDefault) { "Not set; the Windows default ($($Rule.Default)) meets the rule." }
-            elseif ($wildcard) { "Every matching key complies (required: $($first.Expected))." }
-            else { "Value is $($readable[0].Value) (required: $($first.Expected))." }
-            Set-ThemisProviderStatus -Result $result -Status 'Compliant' -Reason $reason
+            Set-ThemisProviderStatus -Result $result -Status 'Compliant' -Reason (Get-ThemisRegistryComplianceReason -Rule $Rule -Readable $readable -Checks $checks -Wildcard $wildcard)
             $result.IsCompliant = $true
             return $result
         }

@@ -62,7 +62,7 @@ function Invoke-ThemisSecureFolderRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $path = "$($Rule.Path)"
     if (-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
         $result.Status = 'Error'

@@ -23,7 +23,7 @@ function Invoke-ThemisSecurityPolicyRule {
         [string]$Mode
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $key = "$($Rule.Key)"
     if ($key -notin $script:ThemisSecurityPolicyKeys) {
@@ -79,8 +79,7 @@ function Invoke-ThemisSecurityPolicyRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
 
     return $result

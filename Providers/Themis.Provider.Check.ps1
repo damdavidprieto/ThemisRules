@@ -18,7 +18,7 @@ function Invoke-ThemisCheckRule {
     )
 
     $null = $Mode   # Checks are the same in both modes: they are never applied.
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     if ([string]::IsNullOrWhiteSpace("$($Rule.Fact)")) {
         $result.Status = 'Error'
         $result.Reason = 'Check rule has no Fact.'

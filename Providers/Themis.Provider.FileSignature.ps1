@@ -31,7 +31,7 @@ function Invoke-ThemisFileSignatureRule {
     )
 
     $null = $Mode   # Nothing to apply: a signature cannot be fixed by enforcing.
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     if ([string]::IsNullOrWhiteSpace("$($Rule.Path)")) {
         $result.Status = 'Error'
         $result.Reason = 'FileSignature rule has no Path.'
@@ -68,8 +68,7 @@ function Invoke-ThemisFileSignatureRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }
