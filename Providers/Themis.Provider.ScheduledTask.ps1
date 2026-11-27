@@ -85,7 +85,7 @@ function Test-ThemisScheduledTaskEnsure {
     }
 }
 
-function Get-ThemisScheduledTaskPrevious {
+function Get-ThemisScheduledTaskRestore {
     <#
     .SYNOPSIS
         How to put a task back: its old state, or its whole definition when the task was removed.
@@ -173,7 +173,7 @@ function Invoke-ThemisScheduledTaskRule {
             Set-ThemisProviderStatus -Result $result -Status 'EnforceFailed' -Reason "$full is still $afterState."
             return $result
         }
-        $result.Previous = Get-ThemisScheduledTaskPrevious -Task $task -Path $path -Name $name -Ensure $ensure -State $state
+        $result.Previous = Get-ThemisScheduledTaskRestore -Task $task -Path $path -Name $name -Ensure $ensure -State $state
         Set-ThemisProviderStatus -Result $result -Status 'Fixed'
         $result.IsCompliant = $true
         $result.Reason = "$full is now $(if ($after) { $afterState } else { 'removed' })."
