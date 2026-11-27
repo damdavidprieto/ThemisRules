@@ -208,48 +208,8 @@ function Invoke-ThemisPolicy {
         Write-Verbose "Filtering by MacroLevel: $MacroLevel"
     }
 
-    # 2. Flatten Rules with MacroLevel Filtering
-    $allRules = @()
-    $targetLevel = if ($MacroLevel) { [int]($MacroLevel -replace 'L', '') } else { 999 }
-
-    # Iterate known provider types in the JSON
-    foreach ($prop in $policy.PSObject.Properties) {
-        if ($prop.Name -match "(.+)Rules") {
-            $type = $matches[1] # "Registry" from "RegistryRules"
-
-            if (-not $script:ProviderCache.ContainsKey($type)) {
-                Write-Warning "[Themis] No provider for '$($prop.Name)'; its rules are skipped."
-            }
-            else {
-                foreach ($rule in $prop.Value) {
-                    # MacroLevel filter. Rules without a level are always evaluated, as documented.
-                    # A level that is not L1-L5 is a mistake in the policy: with -MacroLevel the rule
-                    # is skipped with a warning instead of being applied at a level nobody chose.
-                    $ruleLevel = 0
-                    if ($rule.MacroLevel) {
-                        if ("$($rule.MacroLevel)" -match '^L([1-5])$') { $ruleLevel = [int]$matches[1] }
-                        elseif ($MacroLevel) {
-                            Write-Warning "[Themis] Rule $($rule.ID) has an invalid MacroLevel '$($rule.MacroLevel)' (use L1-L5); it is skipped."
-                            continue
-                        }
-                    }
-
-                    # Only include rules <= target level
-                    if ($ruleLevel -le $targetLevel) {
-                        # Inject Type and Metadata into Rule Object
-                        $rule | Add-Member -MemberType NoteProperty -Name "_ProviderType" -Value $type -Force
-                        $rule | Add-Member -MemberType NoteProperty -Name "_PolicyName" -Value $policyName -Force
-                        $rule | Add-Member -MemberType NoteProperty -Name "_PolicyPath" -Value $PolicyPath -Force
-                        $allRules += $rule
-                    }
-                    else {
-                        Write-Verbose "Skipping rule $($rule.ID) (Level: $($rule.MacroLevel), Target: $MacroLevel)"
-                    }
-                }
-            }
-        }
-    }
-
+    # 2. The rules of the providers, filtered by MacroLevel
+    $allRules = @(Get-ThemisPolicyRule -Policy $policy -PolicyPath $PolicyPath -PolicyName $policyName -MacroLevel $MacroLevel)
     Write-Verbose "Total rules after filtering: $($allRules.Count)"
     $Facts = Resolve-ThemisFact -Facts $Facts -Rules $allRules -NoCollection:$NoFactCollection
     $exceptionMap = Get-ThemisExceptionMap -Exceptions $Exceptions -RuleIds @($allRules | ForEach-Object { "$($_.ID)" })
@@ -280,35 +240,10 @@ function Invoke-ThemisPolicy {
             $res = ConvertTo-ThemisExceptedResult -Result $res -Exception $exception
             $prior["$($rule.ID)"] = $res
 
-            # Enrich Result with Enhanced Metadata
-            $obj = [PSCustomObject]@{
-                Timestamp   = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
-                Policy      = $rule._PolicyName
-                PolicyPath  = $rule._PolicyPath
-                ID          = $rule.ID
-                Type        = $type
-                Name        = $rule.Name
-                MacroLevel  = $rule.MacroLevel
-                Severity    = Get-ThemisSeverity -Rule $rule
-                References  = @($rule.References | Where-Object { $_ })
-                Status      = $res.Status
-                IsCompliant = $res.IsCompliant
-                Reason      = $res.Reason
-                Actual      = $res.Actual
-                Restorable  = $res.Restorable
-                RequiresRestart = $res.RequiresRestart
-                Verified    = $res.Verified
-                Exception   = $res.Exception
-                Backup      = $null
-            }
+            $obj = New-ThemisPolicyResult -Rule $rule -Type $type -Result $res
             $results += $obj
+            Add-ThemisBackupEntry -Rule $rule -Type $type -Result $res -Entry $obj -Backups $backupRules
 
-            foreach ($previous in $res.Previous) {
-                $restore = [ordered]@{ ID = $rule.ID }
-                if (-not $previous.Contains('Name')) { $restore.Name = "Restore: $($rule.Name)" }
-                foreach ($key in $previous.Keys) { $restore[$key] = $previous[$key] }
-                $backupRules.Add([pscustomobject]@{ Section = "${type}Rules"; Rule = $restore; Result = $obj })
-            }
             if (@($res.Previous).Count -and -not $NoBackup) {
                 # The backup is written after every change, not at the end: if the run stops
                 # halfway (error, Ctrl+C, power cut), the values changed so far can still be restored.
@@ -320,16 +255,9 @@ function Invoke-ThemisPolicy {
             # this run are put back, newest first, and the remaining rules are not run.
             if ($RollbackOnFailure -and $ruleMode -eq 'Enforce' -and $res.Status -in 'EnforceFailed', 'Error') {
                 Write-Warning "[Themis] $($rule.ID) failed ($($res.Status)); undoing the $($backupRules.Count) change(s) made in this run."
-                $undo = @($backupRules)
-                [array]::Reverse($undo)
-                foreach ($entry in $undo) {
-                    $back = Invoke-ThemisRuleCore -Type ($entry.Section -replace 'Rules$', '') -Rule ([pscustomobject]$entry.Rule) -Mode 'Enforce' -Facts $Facts
-                    $entry.Result | Add-Member -NotePropertyName RolledBack -NotePropertyValue ($back.Status -in 'Fixed', 'Compliant') -Force
-                    if ($back.Status -notin 'Fixed', 'Compliant') { Write-Warning "[Themis] Could not undo $($entry.Rule.ID): $($back.Reason)" }
-                }
+                Invoke-ThemisPolicyRollback -Entries $backupRules -Facts $Facts
                 break
             }
-
         }
         catch {
             Write-Error "Dispatch Error ($type / $($rule.ID)): $_"
@@ -342,6 +270,146 @@ function Invoke-ThemisPolicy {
     }
 
     return $results
+}
+
+function Get-ThemisPolicyRule {
+    <#
+    .SYNOPSIS
+        The rules of a policy that have a provider, filtered by MacroLevel, each with its provider type and policy name.
+    .DESCRIPTION
+        Rules without a level are always included. A level that is not L1 to L5 is a mistake in the policy: with
+        -MacroLevel the rule is skipped with a warning instead of being applied at a level nobody chose.
+    #>
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param(
+        [Parameter(Mandatory = $true)]$Policy,
+        [Parameter(Mandatory = $true)][string]$PolicyPath,
+        [Parameter(Mandatory = $true)][string]$PolicyName,
+        [string]$MacroLevel
+    )
+
+    $rules = [System.Collections.Generic.List[object]]::new()
+    $targetLevel = if ($MacroLevel) { [int]($MacroLevel -replace 'L', '') } else { 999 }
+
+    # Iterate known provider types in the JSON
+    foreach ($prop in $Policy.PSObject.Properties) {
+        if ($prop.Name -match "(.+)Rules") {
+            $type = $matches[1] # "Registry" from "RegistryRules"
+
+            if (-not $script:ProviderCache.ContainsKey($type)) {
+                Write-Warning "[Themis] No provider for '$($prop.Name)'; its rules are skipped."
+            }
+            else {
+                foreach ($rule in $prop.Value) {
+                    # MacroLevel filter. Rules without a level are always evaluated, as documented.
+                    # A level that is not L1-L5 is a mistake in the policy: with -MacroLevel the rule
+                    # is skipped with a warning instead of being applied at a level nobody chose.
+                    $ruleLevel = 0
+                    if ($rule.MacroLevel) {
+                        if ("$($rule.MacroLevel)" -match '^L([1-5])$') { $ruleLevel = [int]$matches[1] }
+                        elseif ($MacroLevel) {
+                            Write-Warning "[Themis] Rule $($rule.ID) has an invalid MacroLevel '$($rule.MacroLevel)' (use L1-L5); it is skipped."
+                            continue
+                        }
+                    }
+
+                    # Only include rules <= target level
+                    if ($ruleLevel -le $targetLevel) {
+                        # Inject Type and Metadata into Rule Object
+                        $rule | Add-Member -MemberType NoteProperty -Name "_ProviderType" -Value $type -Force
+                        $rule | Add-Member -MemberType NoteProperty -Name "_PolicyName" -Value $PolicyName -Force
+                        $rule | Add-Member -MemberType NoteProperty -Name "_PolicyPath" -Value $PolicyPath -Force
+                        $rules.Add($rule)
+                    }
+                    else {
+                        Write-Verbose "Skipping rule $($rule.ID) (Level: $($rule.MacroLevel), Target: $MacroLevel)"
+                    }
+                }
+            }
+        }
+    }
+    return @($rules)
+}
+
+function New-ThemisPolicyResult {
+    <#
+    .SYNOPSIS
+        The result object of one rule in a policy run.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an object in memory; changes nothing on the system.')]
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]$Rule,
+        [Parameter(Mandatory = $true)][string]$Type,
+        [Parameter(Mandatory = $true)]$Result
+    )
+
+    # Enrich Result with Enhanced Metadata
+    return [PSCustomObject]@{
+        Timestamp       = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
+        Policy          = $Rule._PolicyName
+        PolicyPath      = $Rule._PolicyPath
+        ID              = $Rule.ID
+        Type            = $Type
+        Name            = $Rule.Name
+        MacroLevel      = $Rule.MacroLevel
+        Severity        = Get-ThemisSeverity -Rule $Rule
+        References      = @($Rule.References | Where-Object { $_ })
+        Status          = $Result.Status
+        IsCompliant     = $Result.IsCompliant
+        Reason          = $Result.Reason
+        Actual          = $Result.Actual
+        Restorable      = $Result.Restorable
+        RequiresRestart = $Result.RequiresRestart
+        Verified        = $Result.Verified
+        Exception       = $Result.Exception
+        Backup          = $null
+    }
+}
+
+function Add-ThemisBackupEntry {
+    <#
+    .SYNOPSIS
+        Records the restore rules of one changed rule, with the result they belong to, in the backup of the run.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Adds to an in-memory list; changes nothing on the system.')]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]$Rule,
+        [Parameter(Mandatory = $true)][string]$Type,
+        [Parameter(Mandatory = $true)]$Result,
+        [Parameter(Mandatory = $true)]$Entry,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.Generic.List[object]]$Backups
+    )
+
+    foreach ($previous in $Result.Previous) {
+        $restore = [ordered]@{ ID = $Rule.ID }
+        if (-not $previous.Contains('Name')) { $restore.Name = "Restore: $($Rule.Name)" }
+        foreach ($key in $previous.Keys) { $restore[$key] = $previous[$key] }
+        $Backups.Add([pscustomobject]@{ Section = "${Type}Rules"; Rule = $restore; Result = $Entry })
+    }
+}
+
+function Invoke-ThemisPolicyRollback {
+    <#
+    .SYNOPSIS
+        Puts back the changes of a run, newest first (-RollbackOnFailure), and marks each result RolledBack.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.Generic.List[object]]$Entries,
+        $Facts
+    )
+
+    $undo = @($Entries)
+    [array]::Reverse($undo)
+    foreach ($entry in $undo) {
+        $back = Invoke-ThemisRuleCore -Type ($entry.Section -replace 'Rules$', '') -Rule ([pscustomobject]$entry.Rule) -Mode 'Enforce' -Facts $Facts
+        $entry.Result | Add-Member -NotePropertyName RolledBack -NotePropertyValue ($back.Status -in 'Fixed', 'Compliant') -Force
+        if ($back.Status -notin 'Fixed', 'Compliant') { Write-Warning "[Themis] Could not undo $($entry.Rule.ID): $($back.Reason)" }
+    }
 }
 
 function Get-ThemisBackupFolder {
