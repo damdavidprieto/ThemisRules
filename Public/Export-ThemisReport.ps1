@@ -34,6 +34,9 @@
     .PARAMETER Columns
         The columns of the HTML table, in order: any property of the results, also ones you added (an explanation,
         how to fix it, a category). Defaults to ID, Type, Name, MacroLevel, Severity, Status and Reason.
+    .PARAMETER GroupBy
+        Name of a property of the results, such as a category or a level label you added. The HTML report sorts the rows
+        by it and puts a header row before each group with its compliant rules. Other formats ignore it.
     .EXAMPLE
         Invoke-ThemisPolicy -PolicyPath .\baseline.json | Export-ThemisReport -Path .\report.html
 
@@ -76,7 +79,10 @@
         [hashtable]$ValueLabels = @{},
 
         [ValidateNotNullOrEmpty()]
-        [string[]]$Columns = @('ID', 'Type', 'Name', 'MacroLevel', 'Severity', 'Status', 'Reason')
+        [string[]]$Columns = @('ID', 'Type', 'Name', 'MacroLevel', 'Severity', 'Status', 'Reason'),
+
+        [ValidatePattern('^[A-Za-z_][A-Za-z0-9_]*$')]
+        [string]$GroupBy
     )
 
     begin {
@@ -110,7 +116,7 @@
                 ConvertTo-ThemisCsvSafe -Results $results | Export-Csv -Path $Path -NoTypeInformation -Encoding UTF8
             }
             'Html' {
-                ConvertTo-ThemisHtmlReport -Results $results -Summary $summary -Title $Title -Language $Language -Labels $Labels -ValueLabels $ValueLabels -Columns $Columns |
+                ConvertTo-ThemisHtmlReport -Results $results -Summary $summary -Title $Title -Language $Language -Labels $Labels -ValueLabels $ValueLabels -Columns $Columns -GroupBy $GroupBy |
                     Set-Content -Path $Path -Encoding UTF8
             }
         }
@@ -193,7 +199,8 @@ function ConvertTo-ThemisHtmlReport {
         [string]$Language,
         [hashtable]$Labels,
         [hashtable]$ValueLabels,
-        [string[]]$Columns
+        [string[]]$Columns,
+        [string]$GroupBy
     )
 
     # Every value is encoded, also titles and labels: nothing from the system or the caller becomes markup.
@@ -206,14 +213,29 @@ function ConvertTo-ThemisHtmlReport {
     $show = { param($value) if ($null -ne $value -and $ValueLabels.ContainsKey("$value")) { "$($ValueLabels["$value"])" } else { $value } }
     $statusColumn = [array]::IndexOf([string[]]$Columns, 'Status') + 1
     $header = ($Columns | ForEach-Object { "<th>$(& $encode (& $label $_))</th>" }) -join ''
-    $rows = foreach ($r in $Results) {
+    $groupOf = { param($r) if ($GroupBy) { $v = $r.PSObject.Properties[$GroupBy]; if ($v -and "$($v.Value)") { "$($v.Value)" } else { '(none)' } } else { '' } }
+    $stats = @{}
+    foreach ($r in $Results) {
+        $g = & $groupOf $r
+        if (-not $stats.ContainsKey($g)) { $stats[$g] = @(0, 0) }
+        if ($r.Status -ne 'Excepted') { $stats[$g][1]++; if ($r.IsCompliant) { $stats[$g][0]++ } }
+    }
+    $rows = [System.Collections.Generic.List[string]]::new()
+    $currentGroup = $null
+    foreach ($r in @($Results | Sort-Object { & $groupOf $_ })) {
+        $group = & $groupOf $r
+        if ($GroupBy -and $group -cne $currentGroup) {
+            $currentGroup = $group
+            $tally = $stats[$group]
+            $rows.Add("<tr class='group'><th colspan='$($Columns.Count)'>$(& $encode $group): $(& $encode $tally[0]) $(& $encode (& $label 'Of')) $(& $encode $tally[1]) $(& $encode (& $label 'Rules'))</th></tr>")
+        }
         $class = if ($r.Status -eq 'Excepted') { 'exc' } elseif ($r.IsCompliant) { 'ok' } else { 'fail' }
         $cells = foreach ($column in $Columns) {
             $value = if ($r.PSObject.Properties[$column]) { $r.$column } else { $null }
             if ($column -in 'Status', 'Severity') { $value = & $show $value }
             "<td>$(& $encode $value)</td>"
         }
-        "<tr class='$class'>$($cells -join '')</tr>"
+        $rows.Add("<tr class='$class'>$($cells -join '')</tr>")
     }
     $policyNames = & $encode ($Summary.Policies -join ', ')
     $color = if ($statusColumn -gt 0) { "tr.ok td:nth-child($statusColumn){color:#1a7f37}tr.fail td:nth-child($statusColumn){color:#cf222e}tr.exc td:nth-child($statusColumn){color:#9a6700}" } else { '' }
@@ -224,7 +246,7 @@ function ConvertTo-ThemisHtmlReport {
 <!DOCTYPE html>
 <html lang="$Language"><head><meta charset="utf-8"><title>$(& $encode $Title)</title>
 <style>body{font-family:Segoe UI,Arial,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}
-th,td{border:1px solid #ccc;padding:6px;text-align:left}$color</style>
+th,td{border:1px solid #ccc;padding:6px;text-align:left}tr.group th{background:#eaeef2}$color</style>
 </head><body>
 <h1>$(& $encode $Title)</h1>
 <p>$(& $encode (& $label 'Policy')): $policyNames<br>$(& $encode (& $label 'Generated')): $($Summary.Generated)<br>

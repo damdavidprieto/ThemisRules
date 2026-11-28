@@ -61,3 +61,22 @@ Describe 'WIN-NET-007 reads the policy that Microsoft documents' {
         Remove-Item -Path $path -Recurse -ErrorAction SilentlyContinue
     }
 }
+
+Describe 'Export-ThemisReport -GroupBy' {
+    It 'writes a header row per group, in order, with its count of compliant rules' {
+        $results = @(
+            [pscustomobject]@{ Policy = 'Test'; ID = 'A1'; Type = 'Registry'; Name = 'a'; MacroLevel = 'L1'; Severity = 'Medium'; Status = 'Compliant'; Reason = 'ok'; IsCompliant = $true; Category = 'Beta' }
+            [pscustomobject]@{ Policy = 'Test'; ID = 'A2'; Type = 'Registry'; Name = 'b'; MacroLevel = 'L1'; Severity = 'Medium'; Status = 'Non-Compliant'; Reason = 'no'; IsCompliant = $false; Category = 'Alfa' }
+            [pscustomobject]@{ Policy = 'Test'; ID = 'A3'; Type = 'Registry'; Name = 'c'; MacroLevel = 'L1'; Severity = 'Medium'; Status = 'Compliant'; Reason = 'ok'; IsCompliant = $true; Category = 'Alfa' }
+        )
+        $path = Join-Path $TestDrive 'grouped.html'
+        $results | Export-ThemisReport -Path $path -GroupBy Category | Out-Null
+        $html = Get-Content -LiteralPath $path -Raw
+        $alfa = $html.IndexOf('Alfa: ')
+        $beta = $html.IndexOf('Beta: ')
+        $alfa | Should -BeGreaterThan -1
+        $beta | Should -BeGreaterThan $alfa
+        $html | Should -Match 'Alfa: 1 of 2 rules'
+        $html | Should -Match 'Beta: 1 of 1 rules'
+    }
+}

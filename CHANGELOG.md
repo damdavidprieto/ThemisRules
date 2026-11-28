@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `Get-ThemisBaseline -MacroLevel L1` (L1 to L5): the rules of the Windows workstation baseline up to that level, one object per rule with its ID, section, name, level, severity and source. The selection is the one of `Invoke-ThemisPolicy -MacroLevel`.
 - Every rule of the baseline names its source in `References`; the stability test fails for a rule without one.
+- `Export-ThemisReport -GroupBy <property>`: the HTML report sorts the rows by that property and puts a header row before each group with its count of compliant rules (for a level or a category you added to the results).
 
 ### Changed
 - **Stable rules** are in `Tests/Data/baseline-rules.json` (it was `baseline-ids.json`). It keeps each rule's MacroLevel and its values, not only its ID and level: a change to a value fails the stability test until the list is updated in the same commit. The fields `Name`, `Description`, `Caution` and `References` are not part of it.
