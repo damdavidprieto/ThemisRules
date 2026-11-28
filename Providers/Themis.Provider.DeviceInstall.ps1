@@ -29,6 +29,9 @@ function Get-ThemisAllowedSetupClass {
         '{36fc9e60-c465-11cf-8056-444553540000}'  # USB
         '{745a17a0-74d3-11d0-b6fe-00a0c90f57da}'  # HIDClass
         '{50127dc3-0f36-415e-a6cc-4cb3be910b65}'  # Processor
+        '{4d36e96e-e325-11ce-bfc1-08002be10318}'  # Monitor (verified on a test machine)
+        '{71a27cdd-812a-11d0-bec7-08002be2092f}'  # Volume (verified on a test machine)
+        '{4d36e96c-e325-11ce-bfc1-08002be10318}'  # MEDIA (verified on a test machine)
         '{72631e54-78a4-11d0-bcf7-00aa00b7b32a}'  # Battery
         '{d94ee5d8-d189-4994-83d2-f68d7d41b163}'  # SecurityDevices (TPM)
         '{53d29ef7-377c-4d14-864b-eb3a85769359}'  # Biometric
