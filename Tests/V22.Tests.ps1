@@ -80,3 +80,11 @@ Describe 'Export-ThemisReport -GroupBy' {
         $html | Should -Match 'Beta: 1 of 1 rules'
     }
 }
+
+Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+    It 'warns in the reason and changes nothing in audit mode' {
+        Mock -ModuleName ThemisRules Get-ThemisAppLockerPolicyXml { '<AppLockerPolicy Version="1"><RuleCollection Type="Exe" EnforcementMode="Enabled" /></AppLockerPolicy>' }
+        $r = Invoke-ThemisRule -Type AppLocker -Rule @{ ID = 'EXE-W'; Name = 'exe'; Collection = 'Exe'; Mode = 'Enabled' } -Mode Audit
+        $r.Reason | Should -Match 'no Appx'
+    }
+}

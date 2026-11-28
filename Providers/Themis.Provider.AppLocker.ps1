@@ -226,6 +226,13 @@ function Invoke-ThemisAppLockerRule {
         $result.Actual = $currentMode
         $result.Data = @{ Mode = $currentMode; Rules = @(if ($node) { @($node.ChildNodes | Where-Object { $_ -is [System.Xml.XmlElement] } | ForEach-Object { $_.GetAttribute('Name') }) }); ServiceStatus = $service }
         $serviceNote = if ($service -ne 'Running') { " AppLocker only acts while the Application Identity service (AppIDSvc) runs; it is $(if ($service) { $service } else { 'missing' })." } else { '' }
+        # Exe enabled without a packaged-apps collection: Themis only warns; the Appx collection is managed by its own rule.
+        if ($collection -eq 'Exe' -and $wantedMode -eq 'Enabled') {
+            $appxNode = @($doc.DocumentElement.ChildNodes | Where-Object { $_.LocalName -eq 'RuleCollection' -and $_.GetAttribute('Type') -eq 'Appx' }) | Select-Object -First 1
+            if (-not $appxNode -or "$($appxNode.GetAttribute('EnforcementMode'))" -eq 'NotConfigured') {
+                $serviceNote += ' Warning: Exe is Enabled but no Appx (packaged apps) collection is configured. Themis does not write it; add it with an AppLockerRules entry for Appx.'
+            }
+        }
 
         $wanted = if ($isRestore) { $null }
         else { @(Get-ThemisAppLockerRuleSet -Collection $collection -DefaultRules ($null -eq $Rule.DefaultRules -or [bool]$Rule.DefaultRules) -AllowPublishers @($Rule.AllowPublishers) -AllowPaths @($Rule.AllowPaths) -AllowPathExceptions @($Rule.AllowPathExceptions)) }
