@@ -32,9 +32,9 @@ function Get-ThemisAllowedSetupClass {
         '{4d36e96e-e325-11ce-bfc1-08002be10318}'  # Monitor (verified on a test machine)
         '{71a27cdd-812a-11d0-bec7-08002be2092f}'  # Volume (verified on a test machine)
         '{4d36e96c-e325-11ce-bfc1-08002be10318}'  # MEDIA (verified on a test machine)
-        '{72631e54-78a4-11d0-bcf7-00aa00b7b32a}'  # Battery
-        '{d94ee5d8-d189-4994-83d2-f68d7d41b163}'  # SecurityDevices (TPM)
-        '{53d29ef7-377c-4d14-864b-eb3a85769359}'  # Biometric
+        '{72631e54-78a4-11d0-bcf7-00aa00b7b32a}'  # Battery (not verified)
+        '{d94ee5d8-d189-4994-83d2-f68d7d41b0e6}'  # SecurityDevices (TPM; verified on a test machine)
+        '{53d29ef7-377c-4d14-864b-eb3a85769359}'  # Biometric (not verified)
     )
 }
 
