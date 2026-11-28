@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `Get-ThemisBaseline -MacroLevel L1` (L1 to L5): the rules of the Windows workstation baseline up to that level, one object per rule with its ID, section, name, level, severity and source. The selection is the one of `Invoke-ThemisPolicy -MacroLevel`.
 - Every rule of the baseline names its source in `References`; the stability test fails for a rule without one.
+- `Restore-ThemisBackup -RuleId <id>`: puts back only the named rules of a backup; the others keep the values Enforce set.
 - `Invoke-ThemisRule -Dependencies`: a rule can depend on a rule outside the call. Its definition is given by ID; it is read now, in audit mode, and its state is used (instead of making the dependent rule Skipped).
 - AppLocker: a rule that enables Exe reports a warning in its reason when no Appx (packaged apps) collection is configured. Themis never writes the Appx collection.
 - `Export-ThemisReport -GroupBy <property>`: the HTML report sorts the rows by that property and puts a header row before each group with its count of compliant rules (for a level or a category you added to the results).

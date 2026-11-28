@@ -20,6 +20,9 @@
     .PARAMETER Path
         Backup file, as listed by Get-ThemisBackup. Accepts pipeline input from Get-ThemisBackup.
 
+    .PARAMETER RuleId
+        Restores only these rules (their IDs) of the backup. The others keep the values that Enforce set.
+
     .EXAMPLE
         Get-ThemisBackup | Select-Object -First 1 | Restore-ThemisBackup
 
@@ -34,7 +37,9 @@
     [OutputType([pscustomobject[]], [object[]])]
     param(
         [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName = $true)]
-        [string]$Path
+        [string]$Path,
+
+        [string[]]$RuleId
     )
 
     process {
@@ -56,8 +61,33 @@
             Write-Error "[Themis] Not restored: $Path was changed after Themis saved it (its content does not match Meta.ContentHash)."
             return
         }
+        $source = $Path
+        $temp = $null
+        if ($RuleId) {
+            # Only the named rules: a copy with those rules is written next to the backup, applied and removed.
+            $subset = [ordered]@{}
+            foreach ($section in $content.PSObject.Properties) {
+                if ($section.Name -eq 'Meta') {
+                    $meta = [ordered]@{}
+                    foreach ($p in $section.Value.PSObject.Properties) { if ($p.Name -ne 'ContentHash') { $meta[$p.Name] = $p.Value } }
+                    $subset['Meta'] = $meta
+                }
+                elseif ($section.Name -like '*Rules') {
+                    $kept = @(@($section.Value) | Where-Object { "$($_.ID)" -in $RuleId })
+                    if ($kept.Count) { $subset[$section.Name] = $kept }
+                }
+            }
+            if (-not @($subset.Keys | Where-Object { $_ -like '*Rules' }).Count) {
+                Write-Error "[Themis] None of the rules ($($RuleId -join ', ')) is in $Path."
+                return
+            }
+            $temp = Join-Path (Split-Path -Path $Path -Parent) ('restore-' + [guid]::NewGuid().ToString('N') + '.json')
+            $subset | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $temp -Encoding UTF8
+            $source = $temp
+        }
         if ($PSCmdlet.ShouldProcess($Path, 'Restore the values saved in this backup')) {
-            Invoke-ThemisPolicy -PolicyPath $Path -Mode Enforce -Confirm:$false
+            try { Invoke-ThemisPolicy -PolicyPath $source -Mode Enforce -Confirm:$false }
+            finally { if ($temp) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue } }
         }
         elseif ($WhatIfPreference) {
             Invoke-ThemisPolicy -PolicyPath $Path -Mode Audit -WhatIf:$false
