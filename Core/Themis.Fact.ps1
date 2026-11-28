@@ -166,6 +166,20 @@ function Read-ThemisDeviceGuardFact {
     }
 }
 
+function Resolve-ThemisBitLockerState {
+    <#
+    .SYNOPSIS
+        BitLockerSystemDrive from the shell value and, when it could be read, from the BitLocker volume, which wins:
+        an elevated session of another account (UAC with the credentials of an administrator account) gets a shell
+        value that says off for a drive that is on.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param($ShellState, $Volume)
+    if ($Volume) { return "$($Volume.ProtectionStatus)" -eq 'On' }
+    return $ShellState
+}
+
 function Read-ThemisBitLockerFact {
     <#
     .SYNOPSIS
@@ -185,7 +199,7 @@ function Read-ThemisBitLockerFact {
     }
     $volume = $null
     if (Test-ThemisElevated) { $volume = Invoke-ThemisSafe { Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop } }
-    if ($null -eq $state -and $volume) { $state = "$($volume.ProtectionStatus)" -eq 'On' }
+    $state = Resolve-ThemisBitLockerState -ShellState $state -Volume $volume
     $pin = $null
     if ($volume -and "$($volume.ProtectionStatus)" -eq 'On') {
         $pin = [bool]@($volume.KeyProtector | Where-Object { "$($_.KeyProtectorType)" -in 'TpmPin', 'TpmPinStartupKey', 'TpmStartupKey' }).Count

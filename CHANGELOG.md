@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Internal: the long functions of the engine and of the providers are split into named steps. No result changes.
 - README: Enforce rule by rule (what Enforce does with each status), the `Manual` status, the facts added in 2.1, the service signature cache, the report options, and the exports of 2.1 that were not documented (`Get-ThemisProvider`, `Get-ThemisServiceProgram`, `Export-ThemisSignatureCache`, `Import-ThemisSignatureCache`).
 
+## [2.1.1] - 2026-11-28
+
+### Fixed
+- `BitLockerSystemDrive` comes from `Get-BitLockerVolume` whenever the session is elevated. An elevated session of another account (UAC with the credentials of an administrator account) got a shell value that said off for a drive that is on, and the fact was `false`.
+
 ## [2.1.0] - 2026-11-26
 
 ### Added
