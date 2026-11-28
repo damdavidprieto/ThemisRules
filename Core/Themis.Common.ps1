@@ -33,7 +33,7 @@ function Test-ThemisElevated {
     [OutputType([bool])]
     param()
 
-    if (-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) { return $false }
+    if (-not $IsWindows) { return $false }
     $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }

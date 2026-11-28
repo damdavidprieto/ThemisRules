@@ -58,7 +58,7 @@ function Invoke-ThemisSecureFolderRule {
 
     $result = New-ThemisProviderResult
     $path = "$($Rule.Path)"
-    if (-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+    if (-not $IsWindows) {
         $result.Status = 'Error'
         $result.Reason = 'SecureFolder rules use Windows permissions (SDDL) and only run on Windows.'
         return $result

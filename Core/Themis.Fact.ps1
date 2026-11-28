@@ -539,7 +539,7 @@ function Read-ThemisFactSource {
     $key = "Facts:$Source"
     if ($script:ThemisRunCache.ContainsKey($key)) { return $script:ThemisRunCache[$key] }
     $facts = @{}
-    if ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop') {
+    if ($IsWindows) {
         $facts = switch ($Source) {
             'OS' { Read-ThemisOSFact }
             'Firmware' { Read-ThemisFirmwareFact }

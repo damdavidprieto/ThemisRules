@@ -9,7 +9,7 @@
     }
 }
 
-Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\Themis' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\Themis' -Name 'Hardened' -Value 1 -PropertyType DWord | Out-Null
@@ -67,7 +67,7 @@ Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdi
     }
 }
 
-Describe 'Rule safety checks' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Rule safety checks' -Skip:(-not $IsWindows) {
     It 'refuses a registry rule whose Path points at the file system, even in Enforce mode' {
         $target = Join-Path $TestDrive 'not-a-key'
         $policy = New-TestPolicy -Path (Join-Path $TestDrive 'fs.json') -Content @{
@@ -137,7 +137,7 @@ Describe 'New-ThemisPolicy' {
     }
 }
 
-Describe 'Enforce with -WhatIf' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Enforce with -WhatIf' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisWhatIf' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisWhatIf' -Name 'Setting' -Value 1 -PropertyType DWord | Out-Null
@@ -167,7 +167,7 @@ Describe 'Example policies' {
         $policy.Meta.Name | Should -Not -BeNullOrEmpty
     }
 
-    It '<Name> runs in Audit mode' -ForEach $examplePolicies -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+    It '<Name> runs in Audit mode' -ForEach $examplePolicies -Skip:(-not $IsWindows) {
         $results = @(Invoke-ThemisPolicy -PolicyPath $Path -Mode Audit -WarningVariable warnings)
         $results.Count | Should -BeGreaterThan 0
         $warnings | Should -BeNullOrEmpty

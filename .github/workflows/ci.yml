@@ -3,8 +3,6 @@ name: CI
 # The other repositories (HermesConsoleUI, ArgosCCF) use this same layout. Only the env block and the OS matrix
 # differ: ThemisRules manages the Windows registry and services, so it runs on Windows only.
 #  - PowerShell 7 on Windows: analysis, tests and build (build.ps1).
-#  - Windows PowerShell 5.1: tests, then the package is installed with Install-Module from a
-#    local repository and must load automatically, the way users get it from the Gallery.
 # The test tools (Pester and PSScriptAnalyzer) have pinned versions in env and are cached per version: a new
 # version is a deliberate change here, and it changes the cache key.
 
@@ -29,8 +27,6 @@ env:
   # Pinned test tools: the versions the tests were run with.
   PESTER_VERSION: 5.9.1
   PSSCRIPTANALYZER_VERSION: 1.25.0
-  # A command from the module, run in a new 5.1 session to prove auto-loading works.
-  SMOKE_TEST: "if ((Get-ThemisProvider).Type -notcontains 'Registry') { throw 'Providers did not load' }"
 
 jobs:
   test:
@@ -69,73 +65,3 @@ jobs:
           Import-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION
           ./build.ps1
 
-  windows-powershell:
-    name: Windows PowerShell 5.1 and Install-Module
-    runs-on: windows-latest
-    # A hung runner fails here instead of running for GitHub's 6-hour default.
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Build and pack into a local repository (PowerShell 7)
-        shell: pwsh
-        run: |
-          ./build.ps1 -SkipAnalysis -SkipTests
-          $repo = Join-Path $env:RUNNER_TEMP 'localrepo'
-          New-Item -ItemType Directory -Path $repo -Force | Out-Null
-          Register-PSResourceRepository -Name LocalRepo -Uri $repo -Trusted
-          Publish-PSResource -Path "./output/$env:MODULE_NAME" -Repository LocalRepo
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $entries = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem $repo -Filter *.nupkg).FullName).Entries.FullName
-          $entries
-          if ($entries -match '^(\.git|\.github|tests|docs|examples|logs|output)/') { throw 'Package contains repository-only files' }
-
-      - name: Restore test tools (Windows PowerShell 5.1)
-        id: tools
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/Documents/WindowsPowerShell/Modules/Pester/${{ env.PESTER_VERSION }}
-            ~/Documents/WindowsPowerShell/Modules/PSScriptAnalyzer/${{ env.PSSCRIPTANALYZER_VERSION }}
-          key: ${{ runner.os }}-ps51-tools-pester-${{ env.PESTER_VERSION }}-pssa-${{ env.PSSCRIPTANALYZER_VERSION }}
-
-      - name: Install test tools (Windows PowerShell 5.1, cache miss)
-        if: steps.tools.outputs.cache-hit != 'true'
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
-          Install-Module Pester -RequiredVersion $env:PESTER_VERSION -Force -SkipPublisherCheck -Scope CurrentUser
-          Install-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -Force -SkipPublisherCheck -Scope CurrentUser
-
-      - name: Tests (Windows PowerShell 5.1)
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSVersionTable.PSVersion
-          Import-Module Pester -RequiredVersion $env:PESTER_VERSION
-          Import-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION
-          $config = New-PesterConfiguration
-          $config.Run.Path = $env:TESTS_PATH
-          $config.Run.Exit = $true
-          $config.Output.Verbosity = 'Normal'
-          $config.Output.StackTraceVerbosity = 'Full'
-          Invoke-Pester -Configuration $config
-
-      - name: Install with Install-Module (Windows PowerShell 5.1)
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Register-PSRepository -Name LocalRepo -SourceLocation (Join-Path $env:RUNNER_TEMP 'localrepo') -InstallationPolicy Trusted
-          Install-Module $env:MODULE_NAME -Repository LocalRepo -Scope CurrentUser
-          Get-Module $env:MODULE_NAME -ListAvailable | Format-Table Name, Version, ModuleBase
-
-      - name: Auto-load without Import-Module (Windows PowerShell 5.1)
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          & ([scriptblock]::Create($env:SMOKE_TEST))
-          $module = Get-Module $env:MODULE_NAME
-          if (-not $module) { throw 'Module was not auto-loaded' }
-          "Loaded $($module.Name) $($module.Version) with $($module.ExportedFunctions.Count) functions"

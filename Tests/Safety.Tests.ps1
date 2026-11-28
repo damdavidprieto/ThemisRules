@@ -18,13 +18,13 @@ Describe 'Windows tools are called by full path' {
         $bare | Should -BeNullOrEmpty
     }
 
-    It 'resolves tools to the System32 folder' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+    It 'resolves tools to the System32 folder' -Skip:(-not $IsWindows) {
         $path = InModuleScope ThemisRules { Get-ThemisSystemTool -Name 'auditpol.exe' }
         $path | Should -Be (Join-Path ([Environment]::GetFolderPath('System')) 'auditpol.exe')
     }
 }
 
-Describe 'MacroLevel filter' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'MacroLevel filter' -Skip:(-not $IsWindows) {
     BeforeAll {
         New-Item -Path 'TestRegistry:\ThemisLevels' -Force | Out-Null
         $policy = New-TestPolicy -Path (Join-Path $TestDrive 'levels.json') -Content @{
@@ -56,7 +56,7 @@ Describe 'MacroLevel filter' -Skip:(-not $IsWindows -and $PSVersionTable.PSEditi
     }
 }
 
-Describe 'Backups during Enforce' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Backups during Enforce' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisJournal' -Force | Out-Null
         $backups = Join-Path $TestDrive ("journal_" + [guid]::NewGuid().ToString('N'))
@@ -88,7 +88,7 @@ Describe 'Backups during Enforce' -Skip:(-not $IsWindows -and $PSVersionTable.PS
     }
 }
 
-Describe 'Previous values are kept when a change fails halfway' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Previous values are kept when a change fails halfway' -Skip:(-not $IsWindows) {
     It 'registry: a write that fails leaves nothing to undo' {
         New-Item -Path 'TestRegistry:\ThemisFail' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisFail' -Name 'V' -Value 3 -PropertyType DWord | Out-Null
@@ -143,7 +143,7 @@ Describe 'Previous values are kept when a change fails halfway' -Skip:(-not $IsW
     }
 }
 
-Describe 'Restoring as administrator' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+Describe 'Restoring as administrator' -Skip:(-not $IsWindows) {
     It 'treats a file the current user owns as untrusted' {
         $file = Join-Path $TestDrive 'mine.json'
         Set-Content -Path $file -Value '{}'
@@ -184,7 +184,7 @@ Describe 'Restoring as administrator' -Skip:(-not ($IsWindows -or $PSVersionTabl
     }
 }
 
-Describe 'Protected backup folder' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop') -or -not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+Describe 'Protected backup folder' -Skip:(-not $IsWindows -or -not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     # Needs a real elevated session (the GitHub Actions runners are): the owner can only be set to
     # Administrators from an elevated token. ProgramData is redirected to the test drive.
     BeforeAll { $script:savedProgramData = $env:ProgramData }

@@ -29,7 +29,7 @@ Describe 'Antivirus facts' {
 }
 
 Describe 'Console user, drivers and root certificates' {
-    It 'tells whether the account at the screen is an administrator when it is not the one of the session' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+    It 'tells whether the account at the screen is an administrator when it is not the one of the session' -Skip:(-not $IsWindows) {
         Mock -ModuleName ThemisRules Get-CimInstance { [pscustomobject]@{ UserName = 'NT AUTHORITY\SYSTEM' } } -ParameterFilter { $ClassName -eq 'Win32_ComputerSystem' }
         Mock -ModuleName ThemisRules Get-ThemisLocalGroupMemberSid { , @('S-1-5-18') }
         $f = InModuleScope ThemisRules { $script:ThemisRunCache = @{}; Read-ThemisConsoleFact }
@@ -136,7 +136,7 @@ Describe 'Reports in another language' {
     }
 }
 
-Describe 'Rule batches as the engine of another tool' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+Describe 'Rule batches as the engine of another tool' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\Engine' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\Engine' -Name 'A' -Value 1 -PropertyType DWord | Out-Null

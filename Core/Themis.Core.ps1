@@ -197,7 +197,7 @@ function Invoke-ThemisPolicy {
         }
     }
 
-    # -Encoding UTF8: Windows PowerShell 5.1 reads files without a BOM as ANSI otherwise.
+    # -Encoding UTF8: the file is written as UTF-8, so it reads the same wherever it is opened.
     $policy = Get-Content -LiteralPath $PolicyPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $policyName = if ($policy.Meta.Name) { $policy.Meta.Name } else { [System.IO.Path]::GetFileNameWithoutExtension($PolicyPath) }
     $policyVersion = if ($policy.Meta.Version) { $policy.Meta.Version } else { "1.0.0" }
@@ -546,7 +546,7 @@ function Test-ThemisTrustedPath {
     [OutputType([bool])]
     param([Parameter(Mandatory = $true)][string]$Path)
 
-    if (-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) { return $true }
+    if (-not $IsWindows) { return $true }
     $trusted = 'S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
     # WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes,
     # Delete, ChangePermissions, TakeOwnership, GenericAll and GenericWrite.
@@ -622,7 +622,7 @@ function Save-ThemisBackup {
 function ConvertTo-ThemisCanonicalText {
     <#
     .SYNOPSIS
-        A text form of a value that is the same in Windows PowerShell 5.1 and PowerShell 7 and after a JSON round trip.
+        A text form of a value that is the same in every run and after a JSON round trip.
     #>
     [CmdletBinding()]
     [OutputType([string])]

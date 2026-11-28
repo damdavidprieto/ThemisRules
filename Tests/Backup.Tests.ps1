@@ -68,7 +68,7 @@ Describe 'AuditPolicy Exact (used by backups)' {
     }
 }
 
-Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisBackup' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisBackup' -Name 'Existing' -Value 7 -PropertyType DWord | Out-Null
@@ -124,7 +124,7 @@ Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows -and $PSVersi
     }
 }
 
-Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows) {
     It 'audits the backup and changes nothing' {
         New-Item -Path 'TestRegistry:\ThemisRestoreWhatIf' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisRestoreWhatIf' -Name 'V' -Value 2 -PropertyType DWord | Out-Null

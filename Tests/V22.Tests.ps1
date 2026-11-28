@@ -49,7 +49,7 @@ Describe 'WIN-NET-007 reads the policy that Microsoft documents' {
         $rule.Default | Should -Be 1
     }
 
-    It 'takes a missing policy key as the Windows default, and a policy that disables the limiter as non-compliant' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+    It 'takes a missing policy key as the Windows default, and a policy that disables the limiter as non-compliant' -Skip:(-not $IsWindows) {
         $path = 'TestRegistry:\ThemisNetRateLimiter'
         Remove-Item -Path $path -Recurse -ErrorAction SilentlyContinue
         $rule = @{ ID = 'WIN-NET-007'; Name = 'Rate limiter'; Path = $path; ValueName = 'EnableAuthRateLimiter'; Value = 1; Type = 'DWord'; Default = 1 }
@@ -81,7 +81,7 @@ Describe 'Export-ThemisReport -GroupBy' {
     }
 }
 
-Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWindows) {
     It 'warns in the reason and changes nothing in audit mode' {
         Mock -ModuleName ThemisRules Get-ThemisAppLockerPolicyXml { '<AppLockerPolicy Version="1"><RuleCollection Type="Exe" EnforcementMode="Enabled" /></AppLockerPolicy>' }
         $r = Invoke-ThemisRule -Type AppLocker -Rule @{ ID = 'EXE-W'; Name = 'exe'; Collection = 'Exe'; Mode = 'Enabled' } -Mode Audit
@@ -89,7 +89,7 @@ Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWind
     }
 }
 
-Describe 'DependsOn on a rule outside the batch' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'DependsOn on a rule outside the batch' -Skip:(-not $IsWindows) {
     It 'reads the external rule now and uses its state; without its definition the rule is Skipped' {
         $path = 'TestRegistry:\ThemisExternal'
         Remove-Item -Path $path -Recurse -ErrorAction SilentlyContinue
@@ -103,7 +103,7 @@ Describe 'DependsOn on a rule outside the batch' -Skip:(-not $IsWindows -and $PS
     }
 }
 
-Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows) {
     It 'restores only the named rules and leaves the others as Enforce set them' {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
         $key = 'TestRegistry:\ThemisRestoreOne'
@@ -125,7 +125,7 @@ Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows -and $PSVersionTa
     }
 }
 
-Describe 'DeviceInstall rules (audit only)' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'DeviceInstall rules (audit only)' -Skip:(-not $IsWindows) {
     It 'counts as covered a device of a fixed class or with an allowed hardware ID, and nothing else' {
         InModuleScope ThemisRules {
             $devices = @(

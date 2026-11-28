@@ -5,8 +5,9 @@
 }
 
 Describe 'ThemisRules manifest' {
-    It 'targets Windows PowerShell 5.1 or later' {
-        [version]$manifest.PowerShellVersion | Should -BeGreaterOrEqual ([version]'5.1')
+    It 'targets PowerShell 7 only' {
+        [version]$manifest.PowerShellVersion | Should -Be ([version]'7.0')
+        $manifest.CompatiblePSEditions | Should -Be @('Core')
     }
 
     It 'exports every function listed in the manifest, and nothing else' {

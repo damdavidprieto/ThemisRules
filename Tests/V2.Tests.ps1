@@ -3,7 +3,7 @@
 
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
-    $script:onWindows = $IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop'
+    $script:onWindows = [bool]$IsWindows
 }
 
 Describe 'Get-ThemisFact' {
@@ -25,7 +25,7 @@ Describe 'Get-ThemisFact' {
         { Get-ThemisFact -Name NoSuchFact } | Should -Throw '*Unknown fact*'
     }
 
-    It 'reads the real machine without failing (every fact is a value or $null)' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+    It 'reads the real machine without failing (every fact is a value or $null)' -Skip:(-not $IsWindows) {
         $f = Get-ThemisFact -Name OSBuild, IsElevated, SecureBootOn, HvciRunning, DefenderMode, UpdatesRecent, HasPrinters
         $f.OSBuild | Should -BeGreaterThan 10000
         $f.IsElevated | Should -BeOfType [bool]
@@ -76,7 +76,7 @@ Describe 'Facts read by the rules' {
         Mock -ModuleName ThemisRules Read-ThemisOSFact { @{ OSBuild = 26100 } }
     }
 
-    It 'reads a built-in fact a Check rule uses, unless the caller gives it or -NoFactCollection is set' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+    It 'reads a built-in fact a Check rule uses, unless the caller gives it or -NoFactCollection is set' -Skip:(-not $IsWindows) {
         $rule = @{ ID = 'CK'; Name = 'Secure Boot'; Fact = 'SecureBootOn'; Expected = $true }
         (Invoke-ThemisRule -Type Check -Rule $rule).Status | Should -Be 'Compliant'
         (Invoke-ThemisRule -Type Check -Rule $rule -Facts @{ SecureBootOn = $false }).Status | Should -Be 'Manual'
@@ -84,7 +84,7 @@ Describe 'Facts read by the rules' {
         Should -Invoke -ModuleName ThemisRules Read-ThemisOSFact -Times 0 -Exactly
     }
 
-    It 'uses them in AppliesIf, and a policy reads each source once' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+    It 'uses them in AppliesIf, and a policy reads each source once' -Skip:(-not $IsWindows) {
         $policy = Join-Path $TestDrive 'facts.json'
         @{
             Meta       = @{ Name = 'Facts'; Version = '1.0.0' }
@@ -103,7 +103,7 @@ Describe 'Facts read by the rules' {
     }
 }
 
-Describe 'Rule batches' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+Describe 'Rule batches' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\Batch' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\Batch' -Name 'A' -Value 1 -PropertyType DWord | Out-Null
@@ -138,7 +138,7 @@ Describe 'Rule batches' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -e
     }
 }
 
-Describe 'Exceptions' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+Describe 'Exceptions' -Skip:(-not $IsWindows) {
     BeforeAll {
         $script:policy = Join-Path $TestDrive 'exceptions-policy.json'
         @{
@@ -187,7 +187,7 @@ Describe 'Exceptions' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 
 }
 
 Describe 'Severity, references and scores' {
-    It 'adds Severity (Medium when not given) and References to the results, and warns about an unknown severity' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+    It 'adds Severity (Medium when not given) and References to the results, and warns about an unknown severity' -Skip:(-not $IsWindows) {
         New-Item -Path 'TestRegistry:\Sev' -Force | Out-Null
         $r = Invoke-ThemisRule -Type Registry -Rule @{ ID = 'S1'; Name = 'x'; Path = 'TestRegistry:\Sev'; ValueName = 'X'; Value = 1; Type = 'DWord'; Severity = 'High'; References = @('CIS 1.1.1') }
         $r.Severity | Should -Be 'High'
