@@ -124,3 +124,28 @@ Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows -and $PSVersionTa
         Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
     }
 }
+
+Describe 'DeviceInstall rules (audit only)' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+    It 'counts as covered a device of a fixed class or with an allowed hardware ID, and nothing else' {
+        InModuleScope ThemisRules {
+            $devices = @(
+                [pscustomobject]@{ InstanceId = 'ACPI\SYS'; FriendlyName = 'system'; ClassGuid = '{4d36e97d-e325-11ce-bfc1-08002be10318}'; HardwareID = @() }
+                [pscustomobject]@{ InstanceId = 'PCI\1'; FriendlyName = 'nic'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('PCI\VEN_8086&DEV_1') }
+                [pscustomobject]@{ InstanceId = 'USB\2'; FriendlyName = 'stick'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('USB\VID_1') }
+            )
+            $left = @(Get-ThemisUncoveredDevice -Devices $devices -AllowedIds @('PCI\VEN_8086'))
+            $left.Count | Should -Be 1
+            $left[0].InstanceId | Should -Be 'USB\2'
+        }
+    }
+
+    It 'reports Non-Compliant in audit, and Manual in Enforce, when a present device is not covered' {
+        Mock -ModuleName ThemisRules Get-ThemisDeviceInstallState { @{ AllowDeviceIDsOn = 1; DenyUnspecified = 1; AllowedIds = @('PCI\VEN_8086') } }
+        Mock -ModuleName ThemisRules Get-ThemisPresentDevice { @([pscustomobject]@{ InstanceId = 'USB\2'; FriendlyName = 'stick'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('USB\VID_1') }) }
+        $rule = @{ ID = 'DEV-1'; Name = 'devices'; AllowDeviceIds = @('PCI\VEN_8086') }
+        $audit = Invoke-ThemisRule -Type DeviceInstall -Rule $rule -Mode Audit
+        $audit.Status | Should -Be 'Non-Compliant'
+        $audit.Reason | Should -Match 'stick'
+        (Invoke-ThemisRule -Type DeviceInstall -Rule $rule -Mode Enforce).Status | Should -Be 'Manual'
+    }
+}
