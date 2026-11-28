@@ -88,3 +88,17 @@ Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWind
         $r.Reason | Should -Match 'no Appx'
     }
 }
+
+Describe 'DependsOn on a rule outside the batch' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+    It 'reads the external rule now and uses its state; without its definition the rule is Skipped' {
+        $path = 'TestRegistry:\ThemisExternal'
+        Remove-Item -Path $path -Recurse -ErrorAction SilentlyContinue
+        New-Item -Path $path -Force | Out-Null
+        New-ItemProperty -Path $path -Name 'Gate' -Value 1 -PropertyType DWord | Out-Null
+        $dependent = @{ ID = 'DEP'; Name = 'dependent'; Path = $path; ValueName = 'Gate'; Value = 1; Type = 'DWord'; DependsOn = @('EXT') }
+        $external = @{ EXT = @{ Type = 'Registry'; Rule = @{ ID = 'EXT'; Name = 'gate'; Path = $path; ValueName = 'Gate'; Value = 1; Type = 'DWord' } } }
+        (Invoke-ThemisRule -Type Registry -Rule $dependent -Dependencies $external).Status | Should -Be 'Compliant'
+        (Invoke-ThemisRule -Type Registry -Rule $dependent).Status | Should -Be 'Skipped'
+        Remove-Item -Path $path -Recurse -ErrorAction SilentlyContinue
+    }
+}
