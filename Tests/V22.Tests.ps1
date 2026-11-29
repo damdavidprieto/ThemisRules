@@ -149,3 +149,24 @@ Describe 'DeviceInstall rules (audit only)' -Skip:(-not $IsWindows) {
         (Invoke-ThemisRule -Type DeviceInstall -Rule $rule -Mode Enforce).Status | Should -Be 'Manual'
     }
 }
+
+Describe 'BitLocker shell value: unknown is not off' {
+    It 'maps on and off values, and treats any other value as unknown' {
+        InModuleScope ThemisRules {
+            ConvertTo-ThemisBitLockerShellState -Value 1 | Should -BeTrue
+            ConvertTo-ThemisBitLockerShellState -Value 3 | Should -BeTrue
+            ConvertTo-ThemisBitLockerShellState -Value 6 | Should -BeTrue
+            ConvertTo-ThemisBitLockerShellState -Value 2 | Should -BeFalse
+            ConvertTo-ThemisBitLockerShellState -Value 5 | Should -BeFalse
+            ConvertTo-ThemisBitLockerShellState -Value 0 | Should -BeNullOrEmpty
+            ConvertTo-ThemisBitLockerShellState -Value 9 | Should -BeNullOrEmpty
+            ConvertTo-ThemisBitLockerShellState -Value 'x' | Should -BeNullOrEmpty
+            ConvertTo-ThemisBitLockerShellState -Value $null | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'a check on an unknown BitLocker fact is Unknown, not a failure' {
+        $rule = @{ ID = 'BL-1'; Name = 'bitlocker'; Fact = 'BitLockerSystemDrive'; Expected = $true }
+        (Invoke-ThemisRule -Type Check -Rule $rule -Facts @{ BitLockerSystemDrive = $null } -Mode Audit).Status | Should -Be 'Unknown'
+    }
+}

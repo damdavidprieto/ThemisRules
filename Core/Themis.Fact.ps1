@@ -180,6 +180,26 @@ function Resolve-ThemisBitLockerState {
     return $ShellState
 }
 
+function ConvertTo-ThemisBitLockerShellState {
+    <#
+    .SYNOPSIS
+        The BitLocker state of the system drive from its shell value: $true on, $false off, $null when the value does not say.
+    .DESCRIPTION
+        1 (on), 3 (encrypting) and 6 (on and locked) mean on; 2 (off) and 5 (suspended) mean off. Any other value, or none, is
+        unknown: a check on it reports Unknown instead of a failure.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param($Value)
+
+    if ($null -eq $Value) { return $null }
+    $number = 0
+    if (-not [int]::TryParse("$Value", [ref]$number)) { return $null }
+    if ($number -in 1, 3, 6) { return $true }
+    if ($number -in 2, 5) { return $false }
+    return $null
+}
+
 function Read-ThemisBitLockerFact {
     <#
     .SYNOPSIS
@@ -193,9 +213,8 @@ function Read-ThemisBitLockerFact {
     $state = Invoke-ThemisSafe {
         $shell = New-Object -ComObject Shell.Application
         $value = $shell.NameSpace(17).ParseName($env:SystemDrive).ExtendedProperty('System.Volume.BitLockerProtection')
-        if ($null -eq $value) { return $null }
-        # 1 on, 3 encrypting, 6 on and locked; 2 off, 5 suspended.
-        @(1, 3, 6) -contains [int]$value
+        # 1 on, 3 encrypting, 6 on and locked; 2 off, 5 suspended. Any other value does not say: unknown, not off.
+        ConvertTo-ThemisBitLockerShellState -Value $value
     }
     $volume = $null
     if (Test-ThemisElevated) { $volume = Invoke-ThemisSafe { Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop } }
