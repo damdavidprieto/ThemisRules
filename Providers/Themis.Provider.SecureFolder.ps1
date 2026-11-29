@@ -47,8 +47,7 @@ function Set-ThemisFolderDacl {
     $security = New-Object System.Security.AccessControl.DirectorySecurity
     $security.SetSecurityDescriptorSddlForm($Sddl, 'Access')
     $directory = Get-Item -LiteralPath $Path -ErrorAction Stop
-    if ($directory.PSObject.Methods['SetAccessControl']) { $directory.SetAccessControl($security) }               # Windows PowerShell 5.1
-    else { [System.IO.FileSystemAclExtensions]::SetAccessControl([System.IO.DirectoryInfo]$directory, $security) } # PowerShell 7
+    [System.IO.FileSystemAclExtensions]::SetAccessControl([System.IO.DirectoryInfo]$directory, $security)
 }
 
 function Invoke-ThemisSecureFolderRule {
