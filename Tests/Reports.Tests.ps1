@@ -99,3 +99,17 @@ Describe 'Export-ThemisReport -GroupBy' {
         $html | Should -Match 'Beta: 1 of 1 rules'
     }
 }
+
+Describe 'Compare-ThemisResult -Path' {
+    It 'writes the changes as an HTML page with the values encoded' {
+        $before = @([pscustomobject]@{ ID = 'A'; Type = 'Registry'; Name = 'a <b>'; Status = 'Compliant'; IsCompliant = $true; Reason = 'ok' })
+        $after = @([pscustomobject]@{ ID = 'A'; Type = 'Registry'; Name = 'a <b>'; Status = 'Non-Compliant'; IsCompliant = $false; Reason = 'changed & lost' })
+        $file = Join-Path $TestDrive 'changes.html'
+        $result = Compare-ThemisResult -Reference $before -Difference $after -Path $file
+        $result.Name | Should -Be 'changes.html'
+        $html = Get-Content -LiteralPath $file -Raw
+        $html | Should -Match '1 Drifted'
+        $html | Should -Match 'a &lt;b&gt;'
+        $html | Should -Match 'changed &amp; lost'
+    }
+}
