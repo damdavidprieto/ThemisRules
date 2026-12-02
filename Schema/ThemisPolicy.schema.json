@@ -11,6 +11,11 @@
                 "Version"
             ],
             "properties": {
+                "SchemaVersion": {
+                    "type": "integer",
+                    "const": 1,
+                    "description": "The policy format this file follows. Only 1 exists; a newer file is refused by this version of ThemisRules."
+                },
                 "Name": {
                     "type": "string"
                 },

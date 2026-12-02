@@ -199,6 +199,10 @@ function Invoke-ThemisPolicy {
 
     # -Encoding UTF8: the file is written as UTF-8, so it reads the same wherever it is opened.
     $policy = Get-Content -LiteralPath $PolicyPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($policy.Meta -and $null -ne $policy.Meta.SchemaVersion -and "$($policy.Meta.SchemaVersion)" -ne '1') {
+        Write-Error "[Themis] $PolicyPath uses SchemaVersion $($policy.Meta.SchemaVersion); this version reads SchemaVersion 1."
+        return
+    }
     $policyName = if ($policy.Meta.Name) { $policy.Meta.Name } else { [System.IO.Path]::GetFileNameWithoutExtension($PolicyPath) }
     $policyVersion = if ($policy.Meta.Version) { $policy.Meta.Version } else { "1.0.0" }
 

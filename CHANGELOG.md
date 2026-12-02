@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Export-ThemisReport -GroupBy <property>`: the HTML report sorts the rows by that property and puts a header row before each group with its count of compliant rules (for a level or a category you added to the results).
 
 ### Changed
+- `Meta.SchemaVersion` (1): the policy format a file follows. A newer file is refused by this version.
 - **Breaking:** Windows PowerShell 5.1 is no longer supported. The module targets PowerShell 7 (`PowerShellVersion` 7.0, `CompatiblePSEditions` Core); the CI runs only PowerShell 7. The version number is for the maintainer to decide.
 - **Stable rules** are in `Tests/Data/baseline-rules.json` (it was `baseline-ids.json`). It keeps each rule's MacroLevel and its values, not only its ID and level: a change to a value fails the stability test until the list is updated in the same commit. The fields `Name`, `Description`, `Caution` and `References` are not part of it.
 - **`WIN-NET-007`** (SMB failed-logon delay) reads and writes `HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer\EnableAuthRateLimiter`, where the Policy CSP `LanmanServer/EnableAuthRateLimiter` documents the policy (1 is the default; Windows 11 24H2 and later). It checked `HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters`, which the documentation gives only for the delay: a policy that disables the limiter was not seen. The value is still 1.

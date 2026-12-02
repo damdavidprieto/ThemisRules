@@ -219,3 +219,18 @@ Describe 'Test-ThemisPolicy -InputObject' {
         $fromObject[0].Problem | Should -Match 'did you mean StartupType'
     }
 }
+
+Describe 'Meta.SchemaVersion' {
+    It 'accepts policy format 1 and refuses a newer one' {
+        $policy = @{ Meta = @{ Name = 'v'; Version = '1.0.0'; SchemaVersion = 1 }; ServiceRules = @(@{ ID = 'S1'; Name = 'RemoteRegistry'; StartupType = 'Disabled' }) }
+        @(Test-ThemisPolicy -InputObject $policy).Count | Should -Be 0
+        $policy.Meta.SchemaVersion = 2
+        @(Test-ThemisPolicy -InputObject $policy).Count | Should -BeGreaterThan 0
+    }
+
+    It 'Invoke-ThemisPolicy refuses a file of another format' {
+        $file = Join-Path $TestDrive 'v2.json'
+        @{ Meta = @{ Name = 'v2'; Version = '1.0.0'; SchemaVersion = 2 }; ServiceRules = @(@{ ID = 'S1'; Name = 'RemoteRegistry'; StartupType = 'Disabled' }) } | ConvertTo-Json -Depth 6 | Set-Content -Path $file
+        @(Invoke-ThemisPolicy -PolicyPath $file -ErrorAction SilentlyContinue).Count | Should -Be 0
+    }
+}
