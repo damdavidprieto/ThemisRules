@@ -196,3 +196,127 @@ Describe 'AppLocker provider' {
         (Invoke-ThemisRule -Type AppLocker -Rule $bad).Status | Should -Be 'Error'
     }
 }
+
+Describe 'DefenderPreference provider' {
+    BeforeEach {
+        $script:pref = [pscustomobject]@{ PUAProtection = 0; DisableRealtimeMonitoring = $false; AttackSurfaceReductionRules_Ids = @(); AttackSurfaceReductionRules_Actions = @() }
+        $script:tamper = $false
+        Mock -ModuleName ThemisRules Read-ThemisAntivirusFact { @{ DefenderActive = $true } }
+        Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
+        Mock -ModuleName ThemisRules Get-ThemisMpPreference { $script:pref }
+        Mock -ModuleName ThemisRules Set-ThemisMpPreference {
+            if ($script:tamper) { return }
+            if ($AsrRule) {
+                $ids = @($script:pref.AttackSurfaceReductionRules_Ids); $actions = @($script:pref.AttackSurfaceReductionRules_Actions)
+                $keep = @(for ($i = 0; $i -lt $ids.Count; $i++) { if ($ids[$i] -ne $AsrRule) { , @($ids[$i], $actions[$i]) } })
+                if ($null -ne $AsrAction) { $keep += , @($AsrRule, $AsrAction) }
+                $script:pref.AttackSurfaceReductionRules_Ids = @($keep | ForEach-Object { $_[0] })
+                $script:pref.AttackSurfaceReductionRules_Actions = @($keep | ForEach-Object { $_[1] })
+            }
+            else { $script:pref.$Setting = $Value }
+        }
+    }
+
+    It 'changes a setting, reads it back and restores the old value' {
+        $rule = @{ ID = 'D1'; Name = 'PUA'; Setting = 'PUAProtection'; Value = 1 }
+        (Invoke-ThemisRule -Type DefenderPreference -Rule $rule).Status | Should -Be 'Non-Compliant'
+        $r = Invoke-ThemisRule -Type DefenderPreference -Rule $rule -Mode Enforce
+        $r.Status | Should -Be 'Fixed'
+        $r.Verified | Should -BeTrue
+        $script:pref.PUAProtection | Should -Be 1
+        $null = Invoke-ThemisRule -Type DefenderPreference -Rule $r.Previous[0] -Mode Enforce
+        $script:pref.PUAProtection | Should -Be 0
+    }
+
+    It 'adds an attack surface reduction rule and restores it as not configured' {
+        $rule = @{ ID = 'D2'; Name = 'Block LSASS theft'; AsrRule = '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2'; AsrAction = 'Block' }
+        $r = Invoke-ThemisRule -Type DefenderPreference -Rule $rule -Mode Enforce
+        $r.Status | Should -Be 'Fixed'
+        $r.Previous[0].AsrAction | Should -Be 'Absent'
+        (Invoke-ThemisRule -Type DefenderPreference -Rule $rule).Status | Should -Be 'Compliant'
+        $null = Invoke-ThemisRule -Type DefenderPreference -Rule $r.Previous[0] -Mode Enforce
+        @($script:pref.AttackSurfaceReductionRules_Ids).Count | Should -Be 0
+    }
+
+    It 'says when Tamper Protection or a policy keeps the value' {
+        $script:tamper = $true
+        (Invoke-ThemisRule -Type DefenderPreference -Rule @{ ID = 'D3'; Name = 'Real-time'; Setting = 'DisableRealtimeMonitoring'; Value = $true } -Mode Enforce).Status | Should -Be 'EnforceFailed'
+    }
+
+    It 'does not apply when another antivirus is the active one, and refuses unknown settings' {
+        Mock -ModuleName ThemisRules Read-ThemisAntivirusFact { @{ DefenderActive = $false } }
+        (Invoke-ThemisRule -Type DefenderPreference -Rule @{ ID = 'D4'; Name = 'PUA'; Setting = 'PUAProtection'; Value = 1 }).Status | Should -Be 'NotApplicable'
+        (Invoke-ThemisRule -Type DefenderPreference -Rule @{ ID = 'D5'; Name = 'x'; Setting = 'ExclusionPath'; Value = 'C:\' }).Status | Should -Be 'Error'
+        (Invoke-ThemisRule -Type DefenderPreference -Rule @{ ID = 'D6'; Name = 'x'; Setting = 'PUAProtection'; Value = 7 }).Status | Should -Be 'Error'
+    }
+}
+
+Describe 'DnsOverHttps provider' {
+    BeforeEach {
+        $script:doh = @{}
+        Mock -ModuleName ThemisRules Get-Command { [pscustomobject]@{ Name = 'Get-DnsClientDohServerAddress' } } -ParameterFilter { $Name -eq 'Get-DnsClientDohServerAddress' }
+        Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
+        Mock -ModuleName ThemisRules Get-ThemisDohServer { $script:doh[$ServerAddress] }
+        Mock -ModuleName ThemisRules Set-ThemisDohServer {
+            if ($Remove) { $script:doh.Remove($ServerAddress) }
+            else { $script:doh[$ServerAddress] = [pscustomobject]@{ Template = $Template; AllowFallbackToUdp = $AllowFallbackToUdp; AutoUpgrade = $AutoUpgrade } }
+        }
+    }
+
+    It 'adds the template of a server and restores by removing it' {
+        $rule = @{ ID = 'N1'; Name = 'Quad9'; ServerAddress = '9.9.9.9'; Template = 'https://dns.quad9.net/dns-query' }
+        (Invoke-ThemisRule -Type DnsOverHttps -Rule $rule).Status | Should -Be 'Non-Compliant'
+        $r = Invoke-ThemisRule -Type DnsOverHttps -Rule $rule -Mode Enforce
+        $r.Status | Should -Be 'Fixed'
+        $script:doh['9.9.9.9'].AllowFallbackToUdp | Should -BeFalse
+        $script:doh['9.9.9.9'].AutoUpgrade | Should -BeTrue
+        $null = Invoke-ThemisRule -Type DnsOverHttps -Rule $r.Previous[0] -Mode Enforce
+        $script:doh.ContainsKey('9.9.9.9') | Should -BeFalse
+    }
+
+    It 'corrects a template that falls back to plain DNS, and restores the old settings' {
+        $script:doh['1.1.1.1'] = [pscustomobject]@{ Template = 'https://cloudflare-dns.com/dns-query'; AllowFallbackToUdp = $true; AutoUpgrade = $false }
+        $r = Invoke-ThemisRule -Type DnsOverHttps -Rule @{ ID = 'N2'; Name = 'Cloudflare'; ServerAddress = '1.1.1.1'; Template = 'https://cloudflare-dns.com/dns-query' } -Mode Enforce
+        $r.Status | Should -Be 'Fixed'
+        $null = Invoke-ThemisRule -Type DnsOverHttps -Rule $r.Previous[0] -Mode Enforce
+        $script:doh['1.1.1.1'].AllowFallbackToUdp | Should -BeTrue
+    }
+
+    It 'refuses addresses and templates that are not valid' {
+        (Invoke-ThemisRule -Type DnsOverHttps -Rule @{ ID = 'N3'; Name = 'x'; ServerAddress = 'dns.example'; Template = 'https://x/dns-query' }).Status | Should -Be 'Error'
+        (Invoke-ThemisRule -Type DnsOverHttps -Rule @{ ID = 'N4'; Name = 'x'; ServerAddress = '9.9.9.9'; Template = 'http://dns.quad9.net/dns-query' }).Status | Should -Be 'Error'
+    }
+}
+
+Describe 'DeviceInstall rules (audit only)' -Skip:(-not $IsWindows) {
+    It 'counts as covered a device of a fixed class or with an allowed hardware ID, and nothing else' {
+        InModuleScope ThemisRules {
+            $devices = @(
+                [pscustomobject]@{ InstanceId = 'ACPI\SYS'; FriendlyName = 'system'; ClassGuid = '{4d36e97d-e325-11ce-bfc1-08002be10318}'; HardwareID = @() }
+                [pscustomobject]@{ InstanceId = 'PCI\1'; FriendlyName = 'nic'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('PCI\VEN_8086&DEV_1') }
+                [pscustomobject]@{ InstanceId = 'USB\2'; FriendlyName = 'stick'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('USB\VID_1') }
+            )
+            $left = @(Get-ThemisUncoveredDevice -Devices $devices -AllowedIds @('PCI\VEN_8086'))
+            $left.Count | Should -Be 1
+            $left[0].InstanceId | Should -Be 'USB\2'
+        }
+    }
+
+    It 'reports Non-Compliant in audit, and Manual in Enforce, when a present device is not covered' {
+        Mock -ModuleName ThemisRules Get-ThemisDeviceInstallState { @{ AllowDeviceIDsOn = 1; DenyUnspecified = 1; AllowedIds = @('PCI\VEN_8086') } }
+        Mock -ModuleName ThemisRules Get-ThemisPresentDevice { @([pscustomobject]@{ InstanceId = 'USB\2'; FriendlyName = 'stick'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('USB\VID_1') }) }
+        $rule = @{ ID = 'DEV-1'; Name = 'devices'; AllowDeviceIds = @('PCI\VEN_8086') }
+        $audit = Invoke-ThemisRule -Type DeviceInstall -Rule $rule -Mode Audit
+        $audit.Status | Should -Be 'Non-Compliant'
+        $audit.Reason | Should -Match 'stick'
+        (Invoke-ThemisRule -Type DeviceInstall -Rule $rule -Mode Enforce).Status | Should -Be 'Manual'
+    }
+}
+
+Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWindows) {
+    It 'warns in the reason and changes nothing in audit mode' {
+        Mock -ModuleName ThemisRules Get-ThemisAppLockerPolicyXml { '<AppLockerPolicy Version="1"><RuleCollection Type="Exe" EnforcementMode="Enabled" /></AppLockerPolicy>' }
+        $r = Invoke-ThemisRule -Type AppLocker -Rule @{ ID = 'EXE-W'; Name = 'exe'; Collection = 'Exe'; Mode = 'Enabled' } -Mode Audit
+        $r.Reason | Should -Match 'no Appx'
+    }
+}

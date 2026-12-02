@@ -206,3 +206,16 @@ Describe 'Export-ThemisReport' {
         { $results | Export-ThemisReport -Path (Join-Path $TestDrive 'r.txt') } | Should -Throw
     }
 }
+
+Describe 'Test-ThemisPolicy -InputObject' {
+    It 'checks a policy in memory as it would check the same file' {
+        $policy = @{ Meta = @{ Name = 'Mine'; Version = '1.0.0' }; ServiceRules = @(@{ ID = 'S1'; Name = 'Spooler'; StartupTyp = 'Disabled' }) }
+        $fromObject = @(Test-ThemisPolicy -InputObject $policy)
+        $file = Join-Path $TestDrive 'mine.json'
+        $policy | ConvertTo-Json -Depth 6 | Set-Content -Path $file
+        $fromFile = @(Test-ThemisPolicy -Path $file)
+        $fromObject.Count | Should -Be 1
+        $fromObject[0].Problem | Should -Be $fromFile[0].Problem
+        $fromObject[0].Problem | Should -Match 'did you mean StartupType'
+    }
+}

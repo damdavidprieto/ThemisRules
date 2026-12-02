@@ -137,3 +137,25 @@ Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows) {
         (Get-ItemProperty 'TestRegistry:\ThemisRestoreWhatIf').V | Should -Be 2
     }
 }
+
+Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows) {
+    It 'restores only the named rules and leaves the others as Enforce set them' {
+        Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
+        $key = 'TestRegistry:\ThemisRestoreOne'
+        Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
+        New-Item -Path $key -Force | Out-Null
+        New-ItemProperty -Path $key -Name 'A' -Value 0 -PropertyType DWord | Out-Null
+        New-ItemProperty -Path $key -Name 'B' -Value 0 -PropertyType DWord | Out-Null
+        $policy = Join-Path $TestDrive 'one.json'
+        $content = @{ Meta = @{ Name = 'one'; Version = '1.0.0' }; RegistryRules = @(
+            @{ ID = 'R1'; Name = 'a'; Path = $key; ValueName = 'A'; Value = 1; Type = 'DWord' },
+            @{ ID = 'R2'; Name = 'b'; Path = $key; ValueName = 'B'; Value = 1; Type = 'DWord' }) }
+        $content | ConvertTo-Json -Depth 8 | Set-Content -Path $policy
+        $run = Invoke-ThemisPolicy -PolicyPath $policy -Mode Enforce -Confirm:$false -BackupPath (Join-Path $TestDrive 'backups')
+        $backup = @($run | Where-Object Backup)[0].Backup
+        Restore-ThemisBackup -Path $backup -RuleId 'R1' -Confirm:$false | Out-Null
+        (Get-ItemProperty -Path $key).A | Should -Be 0
+        (Get-ItemProperty -Path $key).B | Should -Be 1
+        Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
+    }
+}
