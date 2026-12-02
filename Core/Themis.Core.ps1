@@ -458,7 +458,9 @@ function Add-ThemisBackupEntry {
         $restore = [ordered]@{ ID = $Rule.ID }
         if (-not $previous.Contains('Name')) { $restore.Name = "Restore: $($Rule.Name)" }
         foreach ($key in $previous.Keys) { $restore[$key] = $previous[$key] }
-        $Backups.Add([pscustomobject]@{ Section = "${Type}Rules"; Rule = $restore; Result = $Entry })
+        $section = if ($restore.Contains('_Section')) { $restore['_Section'] } else { "${Type}Rules" }
+        $restore.Remove('_Section')
+        $Backups.Add([pscustomobject]@{ Section = $section; Rule = $restore; Result = $Entry })
     }
 }
 

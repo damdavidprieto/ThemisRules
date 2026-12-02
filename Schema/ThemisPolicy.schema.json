@@ -298,7 +298,8 @@
                     "References": { "type": "array", "items": { "type": "string" } },
                     "Caution": { "type": "string" },
                     "AllowDeviceIds": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-                    "DenyUnspecified": { "type": "boolean" }
+                    "DenyUnspecified": { "type": "boolean" },
+                    "PolicyPath": { "type": "string" }
                 }
             }
         },

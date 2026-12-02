@@ -159,3 +159,19 @@ Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows) {
         Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
     }
 }
+
+Describe 'Undo of a DeviceInstallRules Enforce' -Skip:(-not $IsWindows) {
+    It 'restores the registry values that the device restriction changed' {
+        Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
+        Mock -ModuleName ThemisRules Get-ThemisPresentDevice { @([pscustomobject]@{ InstanceId = 'PCI\1'; FriendlyName = 'nic'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('PCI\VEN_8086&DEV_1') }) }
+        $key = 'TestRegistry:\ThemisUndoDevice'
+        Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
+        $policy = Join-Path $TestDrive 'device.json'
+        @{ Meta = @{ Name = 'undo'; Version = '1.0.0' }; DeviceInstallRules = @(@{ ID = 'DEV-U'; Name = 'devices'; AllowDeviceIds = @('PCI\VEN_8086'); PolicyPath = $key }) } | ConvertTo-Json -Depth 8 | Set-Content -Path $policy
+        $run = @(Invoke-ThemisPolicy -PolicyPath $policy -Mode Enforce -Confirm:$false -BackupPath (Join-Path $TestDrive 'backups'))
+        (Get-ItemProperty -Path $key).AllowDeviceIDs | Should -Be 1
+        Restore-ThemisBackup -Path $run[0].Backup -Confirm:$false | Out-Null
+        (Get-ItemProperty -Path $key -ErrorAction SilentlyContinue).AllowDeviceIDs | Should -BeNullOrEmpty
+        Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
+    }
+}

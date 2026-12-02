@@ -45,15 +45,15 @@ function Get-ThemisDeviceInstallState {
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param()
+    param([string]$PolicyPath = $script:ThemisDeviceInstallPolicy)
 
     $state = @{ AllowDeviceIDsOn = $null; DenyUnspecified = $null; AllowedIds = @() }
-    $root = Get-ItemProperty -LiteralPath $script:ThemisDeviceInstallPolicy -ErrorAction SilentlyContinue
+    $root = Get-ItemProperty -LiteralPath $PolicyPath -ErrorAction SilentlyContinue
     if ($root) {
         $state.AllowDeviceIDsOn = $root.AllowDeviceIDs
         $state.DenyUnspecified = $root.DenyUnspecified
     }
-    $list = Get-ItemProperty -LiteralPath ($script:ThemisDeviceInstallPolicy + '\AllowDeviceIDs') -ErrorAction SilentlyContinue
+    $list = Get-ItemProperty -LiteralPath ($PolicyPath + '\AllowDeviceIDs') -ErrorAction SilentlyContinue
     if ($list) {
         $state.AllowedIds = @($list.PSObject.Properties | Where-Object { $_.Name -match '^[0-9]+$' } | ForEach-Object { "$($_.Value)" })
     }
@@ -98,6 +98,51 @@ function Get-ThemisUncoveredDevice {
     }
 }
 
+function Set-ThemisDeviceInstallRestriction {
+    <#
+    .SYNOPSIS
+        Writes the restriction through the registry provider, rule by rule, so each change has its own undo record.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Called by the provider only in Enforce mode, after the engine has asked ShouldProcess.')]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]$Result,
+        [Parameter(Mandatory = $true)][string]$PolicyPath,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][string[]]$Allowed,
+        [Parameter(Mandatory = $true)][bool]$Denying
+    )
+
+    $parts = [System.Collections.Generic.List[object]]::new()
+    if ($Denying) { $parts.Add(@{ ID = 'DeviceInstall'; Name = 'DenyUnspecified'; Path = $PolicyPath; ValueName = 'DenyUnspecified'; Value = 1; Type = 'DWord' }) }
+    $parts.Add(@{ ID = 'DeviceInstall'; Name = 'AllowDeviceIDs'; Path = $PolicyPath; ValueName = 'AllowDeviceIDs'; Value = 1; Type = 'DWord' })
+    $number = 0
+    foreach ($id in $Allowed) {
+        $number++
+        $parts.Add(@{ ID = 'DeviceInstall'; Name = "Allowed hardware ID $number"; Path = "$PolicyPath\AllowDeviceIDs"; ValueName = "$number"; Value = $id; Type = 'String' })
+    }
+
+    $previous = [System.Collections.Generic.List[object]]::new()
+    $failed = [System.Collections.Generic.List[string]]::new()
+    foreach ($part in $parts) {
+        $outcome = Invoke-ThemisRule -Type Registry -Rule ([pscustomobject]$part) -Mode Enforce
+        foreach ($item in @($outcome.Previous)) {
+            if (-not $item) { continue }
+            $restore = [ordered]@{ _Section = 'RegistryRules' }
+            foreach ($key in $item.Keys) { $restore[$key] = $item[$key] }
+            $previous.Add($restore)
+        }
+        if (-not $outcome.IsCompliant) { $failed.Add("$($part.Name): $($outcome.Status) $($outcome.Reason)") }
+    }
+    $Result.Previous = @($previous)
+    if ($failed.Count) {
+        Set-ThemisProviderStatus -Result $Result -Status 'EnforceFailed' -Reason ('Not set: ' + ($failed -join '; '))
+    }
+    else {
+        Set-ThemisProviderStatus -Result $Result -Status 'Fixed' -Reason 'The device installation restriction is set and every present device is covered.'
+        $Result.IsCompliant = $true
+    }
+}
+
 function Invoke-ThemisDeviceInstallRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
@@ -116,9 +161,10 @@ function Invoke-ThemisDeviceInstallRule {
         return $result
     }
     $denyUnspecified = if ($null -ne $Rule.DenyUnspecified) { [bool]$Rule.DenyUnspecified } else { $true }
+    $policyPath = if ($Rule.PolicyPath) { "$($Rule.PolicyPath)" } else { $script:ThemisDeviceInstallPolicy }
 
     try {
-        $state = Get-ThemisDeviceInstallState
+        $state = Get-ThemisDeviceInstallState -PolicyPath $policyPath
         $missingIds = @($allowed | Where-Object { $_ -notin $state.AllowedIds })
         $configured = ($state.AllowDeviceIDsOn -eq 1) -and (-not $denyUnspecified -or $state.DenyUnspecified -eq 1) -and ($missingIds.Count -eq 0)
         $devices = @(Get-ThemisPresentDevice)
@@ -137,7 +183,11 @@ function Invoke-ThemisDeviceInstallRule {
         if ($uncovered.Count) { $reason += " $($uncovered.Count) present device(s) would not be covered by the list: $($examples -join '; ')." }
         $reason = $reason.Trim()
         if ($Mode -eq 'Enforce') {
-            Set-ThemisProviderStatus -Result $result -Status 'Manual' -Reason ($reason + ' Audit only: Enforce stays off until the device list is approved.').Trim()
+            if ($uncovered.Count) {
+                Set-ThemisProviderStatus -Result $result -Status 'Manual' -Reason ($reason + ' Not written: the list does not cover every present device. Change the list, then run Enforce again.').Trim()
+                return $result
+            }
+            Set-ThemisDeviceInstallRestriction -Result $result -PolicyPath $policyPath -Allowed $allowed -Denying $denyUnspecified
             return $result
         }
         Set-ThemisProviderStatus -Result $result -Status 'Non-Compliant' -Reason $reason

@@ -320,3 +320,30 @@ Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWind
         $r.Reason | Should -Match 'no Appx'
     }
 }
+
+Describe 'DeviceInstall Enforce' -Skip:(-not $IsWindows) {
+    BeforeEach {
+        $script:policyPath = 'TestRegistry:\ThemisDeviceInstallEnforce'
+        Remove-Item -Path $script:policyPath -Recurse -ErrorAction SilentlyContinue
+        $script:rule = @{ ID = 'DEV-E'; Name = 'devices'; AllowDeviceIds = @('PCI\VEN_8086'); PolicyPath = $script:policyPath }
+    }
+    AfterEach {
+        Remove-Item -Path $script:policyPath -Recurse -ErrorAction SilentlyContinue
+    }
+
+    It 'writes the restriction when every present device is covered, and records the undo as registry entries' {
+        Mock -ModuleName ThemisRules Get-ThemisPresentDevice { @([pscustomobject]@{ InstanceId = 'PCI\1'; FriendlyName = 'nic'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('PCI\VEN_8086&DEV_1') }) }
+        $result = Invoke-ThemisRule -Type DeviceInstall -Rule $script:rule -Mode Enforce
+        $result.Status | Should -Be 'Fixed'
+        (Get-ItemProperty -Path $script:policyPath).AllowDeviceIDs | Should -Be 1
+        (Get-ItemProperty -Path ($script:policyPath + '\AllowDeviceIDs')).'1' | Should -Be 'PCI\VEN_8086'
+        @($result.Previous | Where-Object { $_._Section -eq 'RegistryRules' }).Count | Should -BeGreaterThan 0
+    }
+
+    It 'writes nothing when a present device would not be covered' {
+        Mock -ModuleName ThemisRules Get-ThemisPresentDevice { @([pscustomobject]@{ InstanceId = 'USB\2'; FriendlyName = 'stick'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('USB\VID_1') }) }
+        $result = Invoke-ThemisRule -Type DeviceInstall -Rule $script:rule -Mode Enforce
+        $result.Status | Should -Be 'Manual'
+        Test-Path -LiteralPath $script:policyPath | Should -BeFalse
+    }
+}

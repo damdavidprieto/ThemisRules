@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `Get-ThemisBaseline -MacroLevel L1` (L1 to L5): the rules of the Windows workstation baseline up to that level, one object per rule with its ID, section, name, level, severity and source. The selection is the one of `Invoke-ThemisPolicy -MacroLevel`.
 - Every rule of the baseline names its source in `References`; the stability test fails for a rule without one.
+- `DeviceInstallRules` Enforce: writes the restriction through the registry provider when every present device is covered, and records how to undo it; otherwise it writes nothing and reports Manual. An optional `PolicyPath` names where to write (for tests).
 - `DeviceInstallRules` (audit only): the Windows device installation restriction. A present device that the list would not cover is reported; Enforce reports Manual and changes nothing until the device list is approved. The setup classes it always allows are a fixed list.
 - `Restore-ThemisBackup -RuleId <id>`: puts back only the named rules of a backup; the others keep the values Enforce set.
 - `Invoke-ThemisRule -Dependencies`: a rule can depend on a rule outside the call. Its definition is given by ID; it is read now, in audit mode, and its state is used (instead of making the dependent rule Skipped).
