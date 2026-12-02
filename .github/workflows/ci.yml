@@ -66,3 +66,20 @@ jobs:
           # The analysis runs once, in the QA tests: they check the same files with the same settings.
           ./build.ps1 -SkipAnalysis
 
+      - name: Publish dry run to a local repository
+        shell: pwsh
+        run: |
+          # What the Gallery would receive: publish the built folder to a local repository, then check the package
+          # holds only runtime files. The same check the publish workflow relies on.
+          $ErrorActionPreference = 'Stop'
+          $repo = Join-Path $env:RUNNER_TEMP 'localrepo'
+          New-Item -ItemType Directory -Path $repo -Force | Out-Null
+          Register-PSResourceRepository -Name LocalRepo -Uri $repo -Trusted
+          Publish-PSResource -Path "./output/$env:MODULE_NAME" -Repository LocalRepo
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $package = Get-ChildItem $repo -Filter *.nupkg | Select-Object -First 1
+          if (-not $package) { throw 'The local repository has no package' }
+          $entries = [IO.Compression.ZipFile]::OpenRead($package.FullName).Entries.FullName
+          if ($entries -match '^(\.git|\.github|tests|docs|examples|logs|output)/') { throw 'Package contains repository-only files' }
+          "Package $($package.Name): $($entries.Count) entries"
+
