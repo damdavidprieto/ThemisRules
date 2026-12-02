@@ -63,5 +63,6 @@ jobs:
           # Load the pinned versions first: otherwise PowerShell loads the newest copy found on the runner.
           Import-Module Pester -RequiredVersion $env:PESTER_VERSION
           Import-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION
-          ./build.ps1
+          # The analysis runs once, in the QA tests: they check the same files with the same settings.
+          ./build.ps1 -SkipAnalysis
 
