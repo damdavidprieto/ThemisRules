@@ -11,18 +11,59 @@
 
 $script:ThemisFirewallGroup = 'ThemisRules'
 
+function Get-ThemisFirewallRuleList {
+    <#
+    .SYNOPSIS
+        The rules of the ThemisRules group, read once per run with one CIM query. Get-NetFirewallRule takes about half a
+        second on every call, however it filters, so the rules of a run are read together. Set-ThemisFirewallRule forgets them.
+    #>
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param()
+    if (-not $script:ThemisRunCache.ContainsKey('FirewallRuleList')) {
+        $script:ThemisRunCache['FirewallRuleList'] = @(Get-CimInstance -Namespace 'root/StandardCimv2' -ClassName MSFT_NetFirewallRule -Filter "RuleGroup='$script:ThemisFirewallGroup'" -ErrorAction Stop |
+                Where-Object { $_.RuleGroup -eq $script:ThemisFirewallGroup })
+    }
+    return $script:ThemisRunCache['FirewallRuleList']
+}
+
+function ConvertTo-ThemisFirewallValue {
+    <#
+    .SYNOPSIS
+        The name of a firewall rule value from CIM: a number is looked up in the names, text is kept as it is.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param($Value, [hashtable]$Names)
+    $text = "$Value"
+    if ($Names.ContainsKey($text)) { return $Names[$text] }
+    return $text
+}
+
 function Get-ThemisFirewallRule {
     <#
     .SYNOPSIS
         The ThemisRules firewall rule with that name ({ Direction; Action; Program; Enabled }), or $null. Separate so the tests can mock it.
+    .DESCRIPTION
+        The rule is looked up in the run's list. Its program comes from the application filter, read through CIM by the rule's instance ID (the cmdlet only when CIM does not give one filter).
+        A rule that is missing reads no program at all.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory = $true)][string]$DisplayName)
 
-    $rule = @(Get-NetFirewallRule -DisplayName $DisplayName -ErrorAction SilentlyContinue | Where-Object Group -EQ $script:ThemisFirewallGroup) | Select-Object -First 1
+    $rule = Get-ThemisFirewallRuleList | Where-Object { $_.DisplayName -eq $DisplayName } | Select-Object -First 1
     if (-not $rule) { return $null }
-    $app = $rule | Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue
-    return [pscustomobject]@{ Direction = "$($rule.Direction)"; Action = "$($rule.Action)"; Program = "$($app.Program)"; Enabled = "$($rule.Enabled)" -eq 'True' }
+    # The program: the application filter with the rule's instance ID, read through CIM (the cmdlet takes over a second).
+    # The cmdlet is the fallback for a rule whose filter CIM does not give as exactly one.
+    $id = "$($rule.InstanceID)" -replace "'", "\'"
+    $filters = @(Get-CimInstance -Namespace 'root/StandardCimv2' -ClassName MSFT_NetApplicationFilter -Filter "InstanceID='$id'" -ErrorAction SilentlyContinue)
+    if ($filters.Count -eq 1) { $program = "$($filters[0].AppPath)" }
+    else { $app = $rule | Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue; $program = "$($app.Program)" }
+
+    # CIM gives some rules their values as numbers and others as text: the same names as the cmdlet shows.
+    $direction = ConvertTo-ThemisFirewallValue -Value $rule.Direction -Names @{ '1' = 'Inbound'; '2' = 'Outbound' }
+    $action = ConvertTo-ThemisFirewallValue -Value $rule.Action -Names @{ '2' = 'Allow'; '4' = 'Block' }
+    return [pscustomobject]@{ Direction = $direction; Action = $action; Program = $program; Enabled = "$($rule.Enabled)" -in 'True', '1' }
 }
 
 function Set-ThemisFirewallRule {
@@ -41,6 +82,7 @@ function Set-ThemisFirewallRule {
 
     if (-not $PSCmdlet.ShouldProcess($DisplayName, "Make the firewall rule $Ensure")) { return }
     Get-NetFirewallRule -DisplayName $DisplayName -ErrorAction SilentlyContinue | Where-Object Group -EQ $script:ThemisFirewallGroup | Remove-NetFirewallRule -ErrorAction Stop
+    $script:ThemisRunCache.Remove('FirewallRuleList')
     if ($Ensure -eq 'Present') {
         $null = New-NetFirewallRule -DisplayName $DisplayName -Group $script:ThemisFirewallGroup -Program $Program -Direction $Direction -Action $Action -Profile Any -Enabled True -ErrorAction Stop
     }
