@@ -276,8 +276,9 @@ function Read-ThemisDnsFact {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param()
-    $templates = @(Invoke-ThemisSafe { Get-DnsClientDohServerAddress -ErrorAction Stop | ForEach-Object ServerAddress } @())
-    $servers = @(Invoke-ThemisSafe { Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction Stop | ForEach-Object ServerAddresses } @() | Where-Object { $_ } | Select-Object -Unique)
+    # The DNS classes are read as CIM: the DnsClient cmdlets load a slow module in every new process.
+    $templates = @(Invoke-ThemisSafe { Get-CimInstance -Namespace 'root/StandardCimv2' -ClassName MSFT_DnsClientDohServerAddress -ErrorAction Stop | ForEach-Object ServerAddress } @())
+    $servers = @(Invoke-ThemisSafe { Get-CimInstance -Namespace 'root/StandardCimv2' -ClassName MSFT_DNSClientServerAddress -Filter 'AddressFamily=2' -ErrorAction Stop | ForEach-Object ServerAddresses } @() | Where-Object { $_ } | Select-Object -Unique)
     return @{
         DnsServers   = $servers -join ', '
         DnsEncrypted = $(if ($servers.Count) { -not @($servers | Where-Object { $templates -notcontains $_ }).Count } else { $null })
@@ -307,7 +308,8 @@ function Read-ThemisDevicesFact {
         HasCamera     = [bool]@($pnp | Where-Object { $_.PNPClass -in 'Camera', 'Image' }).Count
         # Capture endpoints (microphones) have IDs SWD\MMDEVAPI\{0.0.1.*}.
         HasMicrophone = [bool]@($pnp | Where-Object { $_.PNPClass -eq 'AudioEndpoint' -and $_.DeviceID -like 'SWD\MMDEVAPI\{0.0.1.*' }).Count
-        HasWifi       = Invoke-ThemisSafe { [bool]@(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object { $_.NdisPhysicalMedium -eq 9 -or $_.InterfaceDescription -match 'Wireless|Wi-?Fi|802\.11' }).Count }
+        # CIM instead of Get-NetAdapter, which loads a slow module in every new process: the same physical adapters.
+        HasWifi       = Invoke-ThemisSafe { [bool]@(Get-CimInstance -Namespace 'root/StandardCimv2' -ClassName MSFT_NetAdapter -Filter 'HardwareInterface=True' -ErrorAction Stop | Where-Object { $_.NdisPhysicalMedium -eq 9 -or $_.InterfaceDescription -match 'Wireless|Wi-?Fi|802\.11' }).Count }
         HasSmbShares  = Invoke-ThemisSafe { [bool]@(Get-CimInstance -ClassName Win32_Share -ErrorAction Stop | Where-Object { $_.Type -eq 0 -and $_.Name -notmatch '\$$' }).Count }
     }
 }
@@ -522,39 +524,92 @@ function ConvertTo-ThemisPhysicalDisk {
     }
 }
 
+function ConvertTo-ThemisBusName {
+    <#
+    .SYNOPSIS
+        The bus of a disk as Get-Disk names it, from the BusType number of the MSFT_Disk class.
+    .DESCRIPTION
+        A number Windows does not name is kept as text, so it never matches a bus the facts test for.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param($BusType)
+    $names = @{
+        0 = 'Unknown'; 1 = 'SCSI'; 2 = 'ATAPI'; 3 = 'ATA'; 4 = '1394'; 5 = 'SSA'; 6 = 'Fibre Channel'; 7 = 'USB'; 8 = 'RAID'
+        9 = 'iSCSI'; 10 = 'SAS'; 11 = 'SATA'; 12 = 'SD'; 13 = 'MMC'; 14 = 'Virtual'; 15 = 'File Backed Virtual'
+        16 = 'Storage Spaces'; 17 = 'NVMe'; 18 = 'SCM'; 19 = 'UFS'
+    }
+    $number = 0
+    if ([int]::TryParse("$BusType", [ref]$number) -and $names.ContainsKey($number)) { return $names[$number] }
+    return "$BusType"
+}
+
+function Get-ThemisDiskVolumeMap {
+    <#
+    .SYNOPSIS
+        The volumes of every disk, by disk number, as "E: COFRE" (letter and label). Three queries in one CIM session.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory = $true)]$Session)
+    $diskOf = @{}
+    foreach ($partition in @(Get-CimInstance -CimSession $Session -ClassName Win32_DiskPartition -Property DeviceID, DiskIndex -ErrorAction Stop)) {
+        $diskOf["$($partition.DeviceID)"] = [int]$partition.DiskIndex
+    }
+    $label = @{}
+    foreach ($logical in @(Get-CimInstance -CimSession $Session -ClassName Win32_LogicalDisk -Property DeviceID, VolumeName -ErrorAction Stop)) {
+        $label["$($logical.DeviceID)"] = "$($logical.DeviceID) $($logical.VolumeName)".Trim()
+    }
+    $volumes = @{}
+    foreach ($link in @(Get-CimInstance -CimSession $Session -ClassName Win32_LogicalDiskToPartition -ErrorAction Stop)) {
+        $number = $diskOf["$($link.Antecedent.DeviceID)"]
+        $text = $label["$($link.Dependent.DeviceID)"]
+        if ($null -eq $number -or -not $text) { continue }
+        if (-not $volumes.ContainsKey($number)) { $volumes[$number] = @() }
+        $volumes[$number] += $text
+    }
+    return $volumes
+}
+
 function Read-ThemisDiskFact {
     <#
     .SYNOPSIS
-        The PhysicalDisks fact. Storage management first; when that fails, the Win32 disk drive class.
+        The PhysicalDisks fact, from the storage classes in one CIM session. When that fails, the Win32 disk drive class.
+    .DESCRIPTION
+        Get-Disk and Get-Partition load a slow module in every new process (about a second and a half). The same data is in
+        the CIM classes they read, which take a few tens of milliseconds.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
     param()
 
     $raw = @()
+    $session = $null
     try {
-        $drives = @(Get-CimInstance -ClassName Win32_DiskDrive -ErrorAction SilentlyContinue)
-        $raw = @(Get-Disk -ErrorAction Stop | ForEach-Object {
-            $number = $_.Number
-            $drive = $drives | Where-Object { [int]$_.Index -eq [int]$number } | Select-Object -First 1
-            $volumes = @()
-            foreach ($partition in @(Get-CimInstance -ClassName Win32_DiskPartition -Filter "DiskIndex=$($_.Number)" -ErrorAction SilentlyContinue)) {
-                $volumes += @(Get-CimAssociatedInstance -InputObject $partition -ResultClassName Win32_LogicalDisk -ErrorAction SilentlyContinue |
-                    ForEach-Object { "$($_.DeviceID) $($_.VolumeName)".Trim() })
-            }
-            [pscustomobject]@{
-                Model = $_.FriendlyName; Size = $_.Size; Bus = "$($_.BusType)"; Guid = "$($_.Guid)"; Signature = "$($_.Signature)"
-                PnpId = "$($drive.PNPDeviceID)"; Virtual = ("$($_.BusType)" -in 'File Backed Virtual', 'Virtual', '15'); Volumes = $volumes
-            }
-        })
+        $session = New-CimSession -ErrorAction Stop
+        $drives = @(Get-CimInstance -CimSession $session -ClassName Win32_DiskDrive -Property Index, PNPDeviceID -ErrorAction Stop)
+        $volumes = Get-ThemisDiskVolumeMap -Session $session
+        $raw = @(Get-CimInstance -CimSession $session -Namespace 'root/Microsoft/Windows/Storage' -ClassName MSFT_Disk -ErrorAction Stop | ForEach-Object {
+                # The device path (the slot) comes from Win32_DiskDrive with the same index as the disk number.
+                $number = [int]$_.Number
+                $drive = $drives | Where-Object { [int]$_.Index -eq $number } | Select-Object -First 1
+                $bus = ConvertTo-ThemisBusName -BusType $_.BusType
+                [pscustomobject]@{
+                    Model = $_.FriendlyName; Size = $_.Size; Bus = $bus; Guid = "$($_.Guid)"; Signature = "$($_.Signature)"
+                    PnpId = "$($drive.PNPDeviceID)"; Virtual = ($bus -in 'File Backed Virtual', 'Virtual'); Volumes = @($volumes[$number])
+                }
+            })
     }
     catch {
         $raw = @(Get-CimInstance -ClassName Win32_DiskDrive -ErrorAction SilentlyContinue | ForEach-Object {
-            [pscustomobject]@{
-                Model = $_.Model; Size = $_.Size; Bus = "$($_.InterfaceType)"; Guid = ''; Signature = "$($_.Signature)"
-                PnpId = "$($_.PNPDeviceID)"; Virtual = ("$($_.Model)" -match 'Virtual Disk'); Volumes = @()
-            }
-        })
+                [pscustomobject]@{
+                    Model = $_.Model; Size = $_.Size; Bus = "$($_.InterfaceType)"; Guid = ''; Signature = "$($_.Signature)"
+                    PnpId = "$($_.PNPDeviceID)"; Virtual = ("$($_.Model)" -match 'Virtual Disk'); Volumes = @()
+                }
+            })
+    }
+    finally {
+        if ($session) { Remove-CimSession -CimSession $session -ErrorAction SilentlyContinue }
     }
     return @{ PhysicalDisks = @(ConvertTo-ThemisPhysicalDisk -Disks $raw) }
 }

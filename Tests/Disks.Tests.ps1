@@ -1,4 +1,4 @@
-﻿# PhysicalDisks fact: a stable Id, the slot of an external disk, the volumes, and no serial numbers.
+# PhysicalDisks fact: a stable Id, the slot of an external disk, the volumes, and no serial numbers.
 
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
@@ -42,25 +42,77 @@ Describe 'PhysicalDisks fact' {
     }
 }
 
-Describe 'PhysicalDisks fact on two disks of one enclosure' {
-    It 'gives the two external disks the slots 1 and 2, matched by disk number and index' {
-        Mock -ModuleName ThemisRules Get-Disk {
-            @([pscustomobject]@{ Number = 1; FriendlyName = 'USB3.0 DEVICE'; Size = 1000; BusType = 'USB'; Guid = '{AAAA0001}'; Signature = 0 },
-              [pscustomobject]@{ Number = 2; FriendlyName = 'USB3.0 DEVICE'; Size = 1000; BusType = 'USB'; Guid = '{AAAA0002}'; Signature = 0 })
-        }
+Describe 'PhysicalDisks fact read through CIM' {
+    BeforeEach {
+        Mock -ModuleName ThemisRules New-CimSession { [Microsoft.Management.Infrastructure.CimSession]::Create('localhost') }
+        Mock -ModuleName ThemisRules Remove-CimSession { }
+    }
+
+    It 'gives the two external disks of one enclosure the slots 1 and 2, matched by disk number and index, with their volumes' {
         Mock -ModuleName ThemisRules Get-CimInstance {
-            if ($ClassName -eq 'Win32_DiskDrive') {
-                @([pscustomobject]@{ Index = 2; PNPDeviceID = 'SCSI\DISK&VEN_USB3.0\7&32A9A645&0&000001'; Model = 'USB3.0'; Size = 1000; InterfaceType = 'USB'; Signature = 0 },
-                  [pscustomobject]@{ Index = 1; PNPDeviceID = 'SCSI\DISK&VEN_USB3.0\7&32A9A645&0&000000'; Model = 'USB3.0'; Size = 1000; InterfaceType = 'USB'; Signature = 0 })
+            switch ($ClassName) {
+                'MSFT_Disk' {
+                    @([pscustomobject]@{ Number = 1; FriendlyName = 'USB3.0 DEVICE'; Size = 1000; BusType = 7; Guid = '{AAAA0001}'; Signature = 0 },
+                      [pscustomobject]@{ Number = 2; FriendlyName = 'USB3.0 DEVICE'; Size = 1000; BusType = 7; Guid = '{AAAA0002}'; Signature = 0 })
+                }
+                'Win32_DiskDrive' {
+                    @([pscustomobject]@{ Index = 2; PNPDeviceID = 'SCSI\DISK&VEN_USB3.0\7&32A9A645&0&000001' },
+                      [pscustomobject]@{ Index = 1; PNPDeviceID = 'SCSI\DISK&VEN_USB3.0\7&32A9A645&0&000000' })
+                }
+                'Win32_DiskPartition' { @([pscustomobject]@{ DeviceID = 'Disk #2, Partition #0'; DiskIndex = 2 }) }
+                'Win32_LogicalDisk' { @([pscustomobject]@{ DeviceID = 'F:'; VolumeName = 'DATOS' }) }
+                'Win32_LogicalDiskToPartition' {
+                    @([pscustomobject]@{ Antecedent = [pscustomobject]@{ DeviceID = 'Disk #2, Partition #0' }; Dependent = [pscustomobject]@{ DeviceID = 'F:' } })
+                }
             }
         }
-        Mock -ModuleName ThemisRules Get-CimAssociatedInstance { @() }
         $facts = InModuleScope ThemisRules { Read-ThemisDiskFact }
         $disks = @($facts.PhysicalDisks | Sort-Object Slot)
         $disks.Count | Should -Be 2
         $disks[0].Slot | Should -Be 1
         $disks[1].Slot | Should -Be 2
         $disks[0].External | Should -BeTrue
+        $disks[0].Bus | Should -Be 'USB'
         $disks[0].Id | Should -Not -Be $disks[1].Id
+        $disks[0].Volumes | Should -BeNullOrEmpty
+        $disks[1].Volumes | Should -Be 'F: DATOS'
+    }
+
+    It 'leaves out a virtual disk and names the bus from its number' {
+        Mock -ModuleName ThemisRules Get-CimInstance {
+            if ($ClassName -eq 'MSFT_Disk') {
+                @([pscustomobject]@{ Number = 0; FriendlyName = 'Msft Virtual Disk'; Size = 10; BusType = 15; Guid = '{9}'; Signature = 0 },
+                  [pscustomobject]@{ Number = 1; FriendlyName = 'WD Blue'; Size = 20; BusType = 17; Guid = '{8}'; Signature = 0 })
+            }
+        }
+        $disks = @((InModuleScope ThemisRules { Read-ThemisDiskFact }).PhysicalDisks)
+        $disks.Count | Should -Be 1
+        $disks[0].Bus | Should -Be 'NVMe'
+        $disks[0].External | Should -BeFalse
+    }
+
+    It 'falls back to the disk drive class when the storage classes cannot be read' {
+        Mock -ModuleName ThemisRules New-CimSession { throw 'no CIM session' }
+        Mock -ModuleName ThemisRules Get-CimInstance {
+            if ($ClassName -eq 'Win32_DiskDrive') {
+                @([pscustomobject]@{ Model = 'Disco'; Size = 5; InterfaceType = 'SATA'; Signature = 0; PNPDeviceID = 'IDE\DISK&VEN_X\0' })
+            }
+        }
+        $disks = @((InModuleScope ThemisRules { Read-ThemisDiskFact }).PhysicalDisks)
+        $disks.Count | Should -Be 1
+        $disks[0].Model | Should -Be 'Disco'
+        $disks[0].Bus | Should -Be 'SATA'
+    }
+}
+
+Describe 'Bus names of the storage class' {
+    It 'names the BusType numbers as Get-Disk does, and keeps any other text' {
+        InModuleScope ThemisRules {
+            ConvertTo-ThemisBusName -BusType 7 | Should -Be 'USB'
+            ConvertTo-ThemisBusName -BusType 17 | Should -Be 'NVMe'
+            ConvertTo-ThemisBusName -BusType 15 | Should -Be 'File Backed Virtual'
+            ConvertTo-ThemisBusName -BusType 'USB' | Should -Be 'USB'
+            ConvertTo-ThemisBusName -BusType 99 | Should -Be '99'
+        }
     }
 }
