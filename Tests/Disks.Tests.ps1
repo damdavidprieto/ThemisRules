@@ -21,7 +21,7 @@ Describe 'PhysicalDisks fact' {
             $out = @(ConvertTo-ThemisPhysicalDisk -Disks @([pscustomobject]@{ Model = 'Microsoft Virtual Disk'; Size = 10; Bus = 'File Backed Virtual'; Guid = '{9}'; Signature = ''; PnpId = ''; Virtual = $true; Volumes = @() }))
             $out.Count | Should -Be 0
             $disk = @(ConvertTo-ThemisPhysicalDisk -Disks @([pscustomobject]@{ Model = 'Disco'; Size = 5; Bus = 'SATA'; Guid = '{7}'; Signature = ''; PnpId = ''; Virtual = $false; Volumes = @() }))
-            $disk[0].Keys | Should -Not -Contain 'SerialNumber'
+            $disk[0].PSObject.Properties.Name | Should -Not -Contain 'SerialNumber'
             $disk[0].Slot | Should -BeNullOrEmpty
             $disk[0].External | Should -BeFalse
         }
@@ -39,5 +39,28 @@ Describe 'PhysicalDisks fact' {
             $disk = @(ConvertTo-ThemisPhysicalDisk -Disks @([pscustomobject]@{ Model = 'Disco'; Size = 5; Bus = 'SATA'; Guid = '{8}'; Signature = ''; PnpId = ''; Virtual = $false; Volumes = @('C:', 'D: DATOS') }))
             $disk[0].Volumes | Should -Be 'C:, D: DATOS'
         }
+    }
+}
+
+Describe 'PhysicalDisks fact on two disks of one enclosure' {
+    It 'gives the two external disks the slots 1 and 2, matched by disk number and index' {
+        Mock -ModuleName ThemisRules Get-Disk {
+            @([pscustomobject]@{ Number = 1; FriendlyName = 'USB3.0 DEVICE'; Size = 1000; BusType = 'USB'; Guid = '{AAAA0001}'; Signature = 0 },
+              [pscustomobject]@{ Number = 2; FriendlyName = 'USB3.0 DEVICE'; Size = 1000; BusType = 'USB'; Guid = '{AAAA0002}'; Signature = 0 })
+        }
+        Mock -ModuleName ThemisRules Get-CimInstance {
+            if ($ClassName -eq 'Win32_DiskDrive') {
+                @([pscustomobject]@{ Index = 2; PNPDeviceID = 'SCSI\DISK&VEN_USB3.0\7&32A9A645&0&000001'; Model = 'USB3.0'; Size = 1000; InterfaceType = 'USB'; Signature = 0 },
+                  [pscustomobject]@{ Index = 1; PNPDeviceID = 'SCSI\DISK&VEN_USB3.0\7&32A9A645&0&000000'; Model = 'USB3.0'; Size = 1000; InterfaceType = 'USB'; Signature = 0 })
+            }
+        }
+        Mock -ModuleName ThemisRules Get-CimAssociatedInstance { @() }
+        $facts = InModuleScope ThemisRules { Read-ThemisDiskFact }
+        $disks = @($facts.PhysicalDisks | Sort-Object Slot)
+        $disks.Count | Should -Be 2
+        $disks[0].Slot | Should -Be 1
+        $disks[1].Slot | Should -Be 2
+        $disks[0].External | Should -BeTrue
+        $disks[0].Id | Should -Not -Be $disks[1].Id
     }
 }

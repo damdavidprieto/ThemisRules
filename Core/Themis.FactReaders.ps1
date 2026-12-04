@@ -499,18 +499,18 @@ function ConvertTo-ThemisPhysicalDisk {
         bus. Slot is the number at the end of the device path (&00000N) plus one, for external disks only.
     #>
     [CmdletBinding()]
-    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    [OutputType([pscustomobject])]
     param([AllowEmptyCollection()][object[]]$Disks)
 
     foreach ($disk in @($Disks)) {
         if ($disk.Virtual) { continue }
-        $external = "$($disk.Bus)" -in 'USB', '1394'
+        $external = "$($disk.Bus)" -in 'USB', '7', '1394'
         $slot = $null
         if ($external) {
             $match = [regex]::Match("$($disk.PnpId)", '&(\d+)$')
             if ($match.Success) { $slot = [int]$match.Groups[1].Value + 1 }
         }
-        [ordered]@{
+        [pscustomobject]@{
             Id       = Get-ThemisDiskId -Guid "$($disk.Guid)" -Signature "$($disk.Signature)"
             Model    = "$($disk.Model)"
             Size     = [long]$disk.Size
@@ -533,7 +533,10 @@ function Read-ThemisDiskFact {
 
     $raw = @()
     try {
+        $drives = @(Get-CimInstance -ClassName Win32_DiskDrive -ErrorAction SilentlyContinue)
         $raw = @(Get-Disk -ErrorAction Stop | ForEach-Object {
+            $number = $_.Number
+            $drive = $drives | Where-Object { [int]$_.Index -eq [int]$number } | Select-Object -First 1
             $volumes = @()
             foreach ($partition in @(Get-CimInstance -ClassName Win32_DiskPartition -Filter "DiskIndex=$($_.Number)" -ErrorAction SilentlyContinue)) {
                 $volumes += @(Get-CimAssociatedInstance -InputObject $partition -ResultClassName Win32_LogicalDisk -ErrorAction SilentlyContinue |
@@ -541,7 +544,7 @@ function Read-ThemisDiskFact {
             }
             [pscustomobject]@{
                 Model = $_.FriendlyName; Size = $_.Size; Bus = "$($_.BusType)"; Guid = "$($_.Guid)"; Signature = "$($_.Signature)"
-                PnpId = ''; Virtual = ("$($_.BusType)" -in 'File Backed Virtual', 'Virtual', '15'); Volumes = $volumes
+                PnpId = "$($drive.PNPDeviceID)"; Virtual = ("$($_.BusType)" -in 'File Backed Virtual', 'Virtual', '15'); Volumes = $volumes
             }
         })
     }
