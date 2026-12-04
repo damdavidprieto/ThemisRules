@@ -1,4 +1,4 @@
-# ThemisRules FileSignature provider: a file must have a valid digital signature, optionally from one publisher.
+﻿# ThemisRules FileSignature provider: a file must have a valid digital signature, optionally from one publisher.
 #
 #   Path          Path of the file; environment variables such as %ProgramFiles% are allowed.
 #   Publisher     Optional: text that the signer must contain, such as 'O=Microsoft Corporation'.
@@ -22,16 +22,10 @@ function Get-ThemisFileSignature {
 function Invoke-ThemisFileSignatureRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
     $null = $Mode   # Nothing to apply: a signature cannot be fixed by enforcing.
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     if ([string]::IsNullOrWhiteSpace("$($Rule.Path)")) {
         $result.Status = 'Error'
         $result.Reason = 'FileSignature rule has no Path.'
@@ -68,8 +62,7 @@ function Invoke-ThemisFileSignatureRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

@@ -1,4 +1,4 @@
-# ThemisRules - JSON policy engine for Windows compliance auditing and enforcement.
+﻿# ThemisRules - JSON policy engine for Windows compliance auditing and enforcement.
 #
 # Every file is dot-sourced into this module's scope, so the engine, the providers and the
 # public functions share one scope and only the public functions are exported.

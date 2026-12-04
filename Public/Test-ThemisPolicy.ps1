@@ -1,4 +1,4 @@
-# Fields that every rule may have, whatever its type.
+﻿# Fields that every rule may have, whatever its type.
 $script:ThemisCommonRuleFields = 'ID', 'Name', 'MacroLevel', 'Description', 'AppliesIf', 'DependsOn', 'RequiresRestart', 'Severity', 'References', 'Caution'
 
 function Test-ThemisPolicy {
@@ -54,6 +54,9 @@ function Test-ThemisPolicy {
     $schema = Get-Content -LiteralPath $schemaFile -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($script:ProviderCache.Count -eq 0) { Initialize-ThemisProviders }
 
+    if ($policy.Meta -and $null -ne $policy.Meta.SchemaVersion -and "$($policy.Meta.SchemaVersion)" -ne '1') {
+        [pscustomobject]@{ Section = 'Meta'; ID = $null; Problem = "SchemaVersion $($policy.Meta.SchemaVersion) is not supported: this version of ThemisRules reads SchemaVersion 1." }
+    }
     foreach ($section in $policy.PSObject.Properties) {
         if ($section.Name -eq 'Meta') { continue }
         if ($section.Name -notmatch '^(.+)Rules$' -or -not $script:ProviderCache.ContainsKey($Matches[1])) {

@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
 
     # TestRegistry: is a temporary registry key that Pester creates and deletes per block.
@@ -9,7 +9,7 @@ BeforeAll {
     }
 }
 
-Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\Themis' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\Themis' -Name 'Hardened' -Value 1 -PropertyType DWord | Out-Null
@@ -67,7 +67,7 @@ Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdi
     }
 }
 
-Describe 'Rule safety checks' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Rule safety checks' -Skip:(-not $IsWindows) {
     It 'refuses a registry rule whose Path points at the file system, even in Enforce mode' {
         $target = Join-Path $TestDrive 'not-a-key'
         $policy = New-TestPolicy -Path (Join-Path $TestDrive 'fs.json') -Content @{
@@ -105,7 +105,7 @@ Describe 'Get-ThemisProvider' {
         function global:Invoke-ThemisSpoofRule { param($Rule, $Mode) @{ Status = 'Compliant'; IsCompliant = $true } }
         try {
             Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
-            (Get-ThemisProvider).Type | Should -Be @('AppLocker', 'AuditPolicy', 'Check', 'DefenderPreference', 'DnsOverHttps', 'EventLog', 'Feature', 'FileSignature', 'FirewallProfile', 'FirewallRule', 'LocalGroupMember', 'Process', 'Registry', 'RootCertificate', 'ScheduledTask', 'SecureFolder', 'SecurityPolicy', 'Service', 'UserRights')
+            (Get-ThemisProvider).Type | Should -Be @('AppLocker', 'AuditPolicy', 'Check', 'DefenderPreference', 'DeviceInstall', 'DnsOverHttps', 'EventLog', 'Feature', 'FileSignature', 'FirewallProfile', 'FirewallRule', 'LocalGroupMember', 'Process', 'Registry', 'RootCertificate', 'ScheduledTask', 'SecureFolder', 'SecurityPolicy', 'Service', 'UserRights')
         }
         finally {
             Remove-Item Function:\Invoke-ThemisSpoofRule -ErrorAction SilentlyContinue
@@ -137,7 +137,7 @@ Describe 'New-ThemisPolicy' {
     }
 }
 
-Describe 'Enforce with -WhatIf' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Enforce with -WhatIf' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisWhatIf' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisWhatIf' -Name 'Setting' -Value 1 -PropertyType DWord | Out-Null
@@ -167,7 +167,7 @@ Describe 'Example policies' {
         $policy.Meta.Name | Should -Not -BeNullOrEmpty
     }
 
-    It '<Name> runs in Audit mode' -ForEach $examplePolicies -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+    It '<Name> runs in Audit mode' -ForEach $examplePolicies -Skip:(-not $IsWindows) {
         $results = @(Invoke-ThemisPolicy -PolicyPath $Path -Mode Audit -WarningVariable warnings)
         $results.Count | Should -BeGreaterThan 0
         $warnings | Should -BeNullOrEmpty
@@ -204,5 +204,33 @@ Describe 'Export-ThemisReport' {
 
     It 'rejects an unknown extension without -Format' {
         { $results | Export-ThemisReport -Path (Join-Path $TestDrive 'r.txt') } | Should -Throw
+    }
+}
+
+Describe 'Test-ThemisPolicy -InputObject' {
+    It 'checks a policy in memory as it would check the same file' {
+        $policy = @{ Meta = @{ Name = 'Mine'; Version = '1.0.0' }; ServiceRules = @(@{ ID = 'S1'; Name = 'Spooler'; StartupTyp = 'Disabled' }) }
+        $fromObject = @(Test-ThemisPolicy -InputObject $policy)
+        $file = Join-Path $TestDrive 'mine.json'
+        $policy | ConvertTo-Json -Depth 6 | Set-Content -Path $file
+        $fromFile = @(Test-ThemisPolicy -Path $file)
+        $fromObject.Count | Should -Be 1
+        $fromObject[0].Problem | Should -Be $fromFile[0].Problem
+        $fromObject[0].Problem | Should -Match 'did you mean StartupType'
+    }
+}
+
+Describe 'Meta.SchemaVersion' {
+    It 'accepts policy format 1 and refuses a newer one' {
+        $policy = @{ Meta = @{ Name = 'v'; Version = '1.0.0'; SchemaVersion = 1 }; ServiceRules = @(@{ ID = 'S1'; Name = 'RemoteRegistry'; StartupType = 'Disabled' }) }
+        @(Test-ThemisPolicy -InputObject $policy).Count | Should -Be 0
+        $policy.Meta.SchemaVersion = 2
+        @(Test-ThemisPolicy -InputObject $policy).Count | Should -BeGreaterThan 0
+    }
+
+    It 'Invoke-ThemisPolicy refuses a file of another format' {
+        $file = Join-Path $TestDrive 'v2.json'
+        @{ Meta = @{ Name = 'v2'; Version = '1.0.0'; SchemaVersion = 2 }; ServiceRules = @(@{ ID = 'S1'; Name = 'RemoteRegistry'; StartupType = 'Disabled' }) } | ConvertTo-Json -Depth 6 | Set-Content -Path $file
+        @(Invoke-ThemisPolicy -PolicyPath $file -ErrorAction SilentlyContinue).Count | Should -Be 0
     }
 }

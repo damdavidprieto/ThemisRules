@@ -1,4 +1,4 @@
-# ThemisRules RootCertificate provider: whether a certificate is in a trusted root store.
+﻿# ThemisRules RootCertificate provider: whether a certificate is in a trusted root store.
 #
 #   Thumbprint  SHA-1 thumbprint of the certificate (40 hexadecimal digits).
 #   Store       LocalMachine (default) or CurrentUser.
@@ -57,15 +57,9 @@ function Set-ThemisRootCertificate {
 function Invoke-ThemisRootCertificateRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $thumb = "$($Rule.Thumbprint)".ToUpperInvariant() -replace '\s', ''
     $store = if ($Rule.Store) { "$($Rule.Store)" } else { 'LocalMachine' }
     $ensure = if ($Rule.Ensure) { "$($Rule.Ensure)" } else { 'Absent' }
@@ -124,8 +118,7 @@ function Invoke-ThemisRootCertificateRule {
         $result.Reason = if ($ensure -eq 'Absent') { "Removed $($current.Subject) from the $store root store." } else { "Added $thumb to the $store root store." }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

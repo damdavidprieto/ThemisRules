@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
 
     function New-Rule([hashtable]$Properties) { [pscustomobject]$Properties }
@@ -143,7 +143,7 @@ Describe 'FirewallProfile provider' {
     }
 }
 
-Describe 'Registry provider' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Registry provider' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisProviders' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisProviders' -Name 'Size' -Value 4096 -PropertyType DWord | Out-Null
@@ -170,7 +170,7 @@ Describe 'Registry provider' -Skip:(-not $IsWindows -and $PSVersionTable.PSEditi
     }
 }
 
-Describe 'Service provider' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Service provider' -Skip:(-not $IsWindows) {
     It 'treats a service that is not installed as compliant when it should be disabled' {
         $rule = [pscustomobject]@{ Name = "ThemisMissing$(Get-Random)"; State = 'Stopped'; StartupType = 'Disabled' }
         $result = InModuleScope ThemisRules -Parameters @{ Rule = $rule } { param($Rule) Invoke-ThemisServiceRule -Rule $Rule -Mode Audit }

@@ -1,8 +1,8 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
 }
 
-Describe 'Invoke-ThemisRule' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Invoke-ThemisRule' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisRule' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisRule' -Name 'Level' -Value 1 -PropertyType DWord | Out-Null
@@ -47,7 +47,7 @@ Describe 'Invoke-ThemisRule' -Skip:(-not $IsWindows -and $PSVersionTable.PSEditi
     }
 }
 
-Describe 'AppliesIf and DependsOn' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'AppliesIf and DependsOn' -Skip:(-not $IsWindows) {
     BeforeEach { New-Item -Path 'TestRegistry:\ThemisCond' -Force | Out-Null }
 
     It 'is NotApplicable when a fact does not meet the condition, and reports which' {
@@ -93,7 +93,7 @@ Describe 'AppliesIf and DependsOn' -Skip:(-not $IsWindows -and $PSVersionTable.P
     }
 }
 
-Describe 'Registry rules for hardening tools' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Registry rules for hardening tools' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisReg\If1' -Force | Out-Null
         New-Item -Path 'TestRegistry:\ThemisReg\If2' -Force | Out-Null
@@ -298,14 +298,14 @@ Describe 'EventLog provider' {
     }
 }
 
-Describe 'EventLog on this machine' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+Describe 'EventLog on this machine' -Skip:(-not $IsWindows) {
     It 'reads the size of a real log and treats a missing one as absent' {
         InModuleScope ThemisRules { Get-ThemisEventLogSize -LogName 'Application' } | Should -BeGreaterThan 0
         InModuleScope ThemisRules { Get-ThemisEventLogSize -LogName 'Cassiel-No-Existe/Operational' } | Should -BeNullOrEmpty
     }
 }
 
-Describe 'LocalGroupMember on this machine' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+Describe 'LocalGroupMember on this machine' -Skip:(-not $IsWindows) {
     It 'reads real local groups by SID' {
         $members = InModuleScope ThemisRules { Get-ThemisLocalGroupMemberSid -Group 'S-1-5-32-544' }
         $members | Should -Not -BeNullOrEmpty
@@ -313,7 +313,7 @@ Describe 'LocalGroupMember on this machine' -Skip:(-not ($IsWindows -or $PSVersi
     }
 }
 
-Describe 'SecureFolder provider' -Skip:(-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+Describe 'SecureFolder provider' -Skip:(-not $IsWindows) {
     It 'creates the folder with the permissions and removes it again on restore' {
         $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
         $path = Join-Path $TestDrive 'secure'

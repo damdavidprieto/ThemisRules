@@ -12,7 +12,7 @@ cd ThemisRules
 .\build.ps1                        # analysis, tests and package
 ```
 
-`build.ps1` must pass on both Windows PowerShell 5.1 and PowerShell 7 before a pull request is merged;
+`build.ps1` must pass on PowerShell 7 before a pull request is merged;
 CI checks both. ThemisRules manages the Windows registry and services, so its tests that touch the
 system only run on Windows (enforcement tests use Pester's temporary `TestRegistry:` drive).
 
@@ -35,7 +35,7 @@ system only run on Windows (enforcement tests use Pester's temporary `TestRegist
   so the tests can mock them. Add the
   section to `Schema/ThemisPolicy.schema.json` and the README.
 - **Encoding:** read and write files with `-Encoding UTF8`, and save source files that contain
-  non-ASCII characters as UTF-8 with BOM, or Windows PowerShell 5.1 will misread them.
+  non-ASCII characters as UTF-8 with BOM.
 - **Tests:** add or update tests in `Tests/`. The example policies in `Examples/` are audited by the
   tests, so they may only use sections that have a provider.
 - **Changelog:** describe the change under `## [Unreleased]` in `CHANGELOG.md`.

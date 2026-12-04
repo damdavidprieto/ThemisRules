@@ -1,4 +1,4 @@
-# ThemisRules EventLog provider: maximum size of an event log.
+﻿# ThemisRules EventLog provider: maximum size of an event log.
 #
 #   LogName    Log name, for example Security or Microsoft-Windows-PowerShell/Operational.
 #   MaxSizeMB  Required maximum size in MB. A larger size is compliant, unless Exact is set.
@@ -43,15 +43,9 @@ function Set-ThemisEventLogSize {
 function Invoke-ThemisEventLogRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $name = "$($Rule.LogName)"
     if ($name -notmatch '^[A-Za-z0-9 ._/-]+$') {
@@ -112,8 +106,7 @@ function Invoke-ThemisEventLogRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

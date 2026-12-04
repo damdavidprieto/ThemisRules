@@ -19,12 +19,12 @@ Invoke-ThemisPolicy -Baseline Windows-Workstation -MacroLevel L1 |
   lockout policy, user rights, firewall profiles and rules, Microsoft Defender settings and attack surface
   reduction, DNS over HTTPS, AppLocker, scheduled tasks, root certificates, event log sizes, local group members,
   protected folders, file signatures, processes and manual checks.
-- **Facts about the machine**: Secure Boot, BitLocker, memory integrity, the antivirus, the last security update
-  and 35 more, read by Themis itself for conditions (`AppliesIf`) and checks (`Get-ThemisFact`).
+- **Facts about the machine**: 49 facts, such as Secure Boot, BitLocker, memory integrity, the antivirus and the
+  last security update, read by Themis itself for conditions (`AppliesIf`) and checks (`Get-ThemisFact`).
 - **Exceptions and severities**: accepted deviations with a reason and an end date are `Excepted`, and reports
   give a score weighted by severity.
-- **Audit or Enforce**: check only, or apply the expected configuration. `-WhatIf` and `-Confirm`
-  work with Enforce.
+- **Audit or Enforce**: check only, or apply the expected configuration rule by rule (see *Enforce, rule by
+  rule*). `-WhatIf` and `-Confirm` work with Enforce.
 - **Hardening levels L1 to L5**: `-MacroLevel L1` evaluates only the rules up to L1.
 - **Reports**: one result per rule, and `Export-ThemisReport` writes JSON, CSV or HTML with a
   compliance score.
@@ -33,7 +33,7 @@ Invoke-ThemisPolicy -Baseline Windows-Workstation -MacroLevel L1 |
   (`lsass`, `winlogon`, `csrss`, `services`...) cannot be named in a process rule.
 - **Safe reports**: CSV values that start with `=`, `+`, `-` or `@` are written with a leading apostrophe,
   so a spreadsheet does not run them as formulas.
-- Windows PowerShell 5.1 and PowerShell 7 on Windows. No dependencies. Every command has full help:
+- PowerShell 7 on Windows (7.0 or later). No dependencies. Every command has full help:
   `Get-Help Invoke-ThemisPolicy -Full`.
 
 ## The Windows workstation baseline
@@ -73,6 +73,7 @@ is simply not set is not reported as a problem.
 
 ```powershell
 Get-ThemisBaseline                                    # name, version, rules per level
+Get-ThemisBaseline -Name Windows-Workstation -MacroLevel L1   # the rules up to L1, as objects
 Invoke-ThemisPolicy -Baseline Windows-Workstation     # audit every level
 Invoke-ThemisPolicy -Baseline Windows-Workstation -MacroLevel L1 -Mode Enforce -WhatIf   # preview
 Invoke-ThemisPolicy -Baseline Windows-Workstation -MacroLevel L1 -Mode Enforce -Confirm  # apply, rule by rule
@@ -157,7 +158,11 @@ change only takes effect after a restart.
 
 `Test-ThemisPolicy -Path .\policy.json` lists the problems of a policy: fields the schema does not know (usually a
 typo, with a "did you mean" hint), missing required fields and sections no provider handles. `Invoke-ThemisPolicy
--Strict` runs it first and refuses a policy with problems.
+-Strict` runs the check first and refuses a policy with problems. `Test-ThemisPolicy -InputObject` checks a policy
+in memory, as a hashtable or as `ConvertFrom-Json` returns it.
+
+`Get-ThemisProvider` lists the rule types that ThemisRules can run (the 19 of the table above).
+
 ### Conditions and dependencies
 
 Any rule can take `AppliesIf`, conditions on facts about the machine that you pass with `-Facts`, and
@@ -193,17 +198,28 @@ Get-ThemisFact -ListAvailable | Format-Table Name, Description
 | Firmware | `UefiFirmware`, `SecureBootOn`, `SecureBootCertsUpdated` (2023 certificates), `TpmPresent` |
 | Device Guard | `VbsCapable`, `VbsRunning`, `HvciRunning`, `CredentialGuardRunning`, `KernelDmaProtection`, `HasDmaPorts` |
 | BitLocker | `BitLockerSystemDrive`, `BitLockerStartupPin` (needs elevation) |
-| Antivirus | `AntivirusHealthy`, `AntivirusStatus`, `ThirdPartyAntivirus`, `DefenderActive`, `DefenderMode` |
+| Antivirus | `AntivirusHealthy`, `AntivirusStatus`, `AntivirusProducts` (each one `{ Name, Enabled, UpToDate }`), `ThirdPartyAntivirus`, `DefenderActive`, `DefenderMode` (`Active`, `Passive`, `Off`, `EDR Block` or `Unknown`) |
 | Updates | `LastSecurityUpdateDays`, `UpdatesRecent` (40 days) |
 | Smart App Control | `SmartAppControlState`, `SmartAppControlOn` |
 | Accounts | `AllAccountsHavePassword`, `AccountsWithoutPassword` |
 | DNS | `DnsServers`, `DnsEncrypted` (every server has a DNS over HTTPS template) |
 | Devices | `HasPrinters`, `HasBluetooth`, `HasCamera`, `HasMicrophone`, `HasWifi`, `HasSmbShares` |
-| Drivers | `HwAccessDrivers`, `NoHwAccessDrivers` (drivers that tools and malware use to reach memory and ports) |
-| Services | `UnsignedSystemServices`, `SystemServicesSigned` (services running as SYSTEM a program without a valid signature) |
+| Drivers | `HwAccessDrivers`, `HwAccessDriverList` (file, name, display name and path), `NoHwAccessDrivers` (drivers that tools and malware use to reach memory and ports) |
+| Services | `UnsignedSystemServices`, `SystemServicesSigned` (services running as SYSTEM whose program has no valid signature) |
+| Console | `ConsoleUser`, `ConsoleUserSid`, `ConsoleUserIsAdministrator`: the account at the screen, also when an elevated session belongs to another account |
+| Certificates | `AddedRootCertificates`, `NoAddedRootCerts`: root certificates added outside those of Windows; the ones of an antivirus are marked |
 
 A fact that cannot be read (it needs elevation, or this Windows does not have it) is `$null`: a check on it is
 `Unknown`.
+
+### Service signatures
+
+`UnsignedSystemServices` checks the signature of the program of each service that runs as SYSTEM, and keeps the
+result for the session. `Export-ThemisSignatureCache -Path` saves those signatures, so that the next session does not
+check them again, and `Import-ThemisSignatureCache -Path` reads them back. In an elevated session the file must be one
+that only SYSTEM, Administrators and TrustedInstaller can change: otherwise the import throws, because a program that
+runs without elevation could mark its own unsigned service as signed. A missing file reads nothing.
+`Get-ThemisServiceProgram` returns the program that a service command line runs.
 
 ### Exceptions
 
@@ -238,11 +254,14 @@ It returns the same result as each rule of `Invoke-ThemisPolicy` plus `Data`, `P
 `Condition` (the condition that was not met), and saves no backup: the caller keeps `Previous`.
 
 Several rules can go through the pipeline at once, as objects with `Type` and `Rule`. They share one read of the
-security policy, the audit policy and the facts, and each result is available to the next rules for `DependsOn`:
+security policy, the audit policy and the facts, and each result is available to the next rules for `DependsOn`. Each object can carry a `Tag` (anything: your own ID or object), which
+comes back in its result so that you can match the results with your items:
 
 ```powershell
 $rules | ForEach-Object { @{ Type = $_.Type; Rule = $_ } } | Invoke-ThemisRule
-``` The schema is in
+```
+
+The schema is in
 [`Schema/ThemisPolicy.schema.json`](Schema/ThemisPolicy.schema.json) and there are small example
 policies in [`Examples/`](Examples/).
 
@@ -251,6 +270,30 @@ you trust, and keep them where only administrators can edit them. Every rule is 
 runs: registry rules must point at the registry, service and process rules need an exact name (no
 wildcards), security policy keys come from a fixed list and take whole numbers only, and audit
 subcategories must be GUIDs.
+
+## Enforce, rule by rule
+
+Audit is the default: it reads every rule and changes nothing. Enforce changes only the rules that do not comply,
+one at a time:
+
+- `-WhatIf` turns Enforce into an audit. With `-Confirm` Themis asks for each rule, and a rule you decline is audited
+  instead; the run goes on.
+- A rule with an accepted exception (`Excepted`) is never changed.
+- Each change is read again: `Fixed` when the value shows, `EnforceFailed` when it does not. Group Policy or Tamper
+  Protection usually sets the value back in that case.
+- The previous value is recorded with each change, and the backup is saved after every changed rule (see
+  *Undoing an Enforce run*). `-RollbackOnFailure` undoes the whole run when a change fails (`EnforceFailed` or `Error`).
+
+| Status | What Enforce does |
+|---|---|
+| `Non-Compliant`, `MissingKey`, `MissingValue` | Changes it, then reads it again: `Fixed` or `EnforceFailed`. |
+| `Compliant`, `NotApplicable`, `Unknown`, `Skipped`, `MissingService` | Nothing. |
+| `NeedsElevation` | Nothing: the change needs an elevated session. |
+| `Excepted` | Nothing: the deviation is accepted. |
+| `Manual` | Nothing, ever: a check that is not met has to be fixed by hand. |
+
+`Manual` also covers what Enforce cannot do safely: a file without a valid signature (`FileSignatureRules`), and the
+root certificate of an antivirus, which is never removed (`RootCertificateRules`).
 
 ## Undoing an Enforce run
 
@@ -289,6 +332,7 @@ $applied = Invoke-ThemisPolicy -PolicyPath .\policy.json -Mode Enforce
 Compare-ThemisResult -Reference $applied -Difference (Invoke-ThemisPolicy -PolicyPath .\policy.json) |
     Where-Object Change -eq 'Drifted'
 ```
+
 ## Results
 
 ```text
@@ -308,16 +352,19 @@ Actual      : 8
 Every result has `Severity`, `References` and `Exception`. `Export-ThemisReport` gives the compliance score, a
 score weighted by severity (Low 1, Medium 2, High 3, Critical 4) and the rules that do not comply by severity.
 
+`Export-ThemisReport -Format Html` can be in another language and have its own columns: `-Title`, `-Language` (the `lang` attribute of the page), `-Labels` (the texts of the page, by key), `-ValueLabels` (how the `Status` and `Severity` values are shown, for example `@{ Compliant = 'Cumple' }`) and `-Columns` (any property of the results, your own included). Every value is still encoded.
+
 Status values: `Compliant`, `Non-Compliant`, `Fixed`, `Excepted`, `MissingKey`, `MissingValue`, `MissingService`,
 `EnforceFailed` (the change did not take effect, usually because Group Policy defines the value),
 `NotApplicable` (its `AppliesIf` is not met, or the item does not exist on this machine),
 `NeedsElevation` (it can only be read as administrator), `Manual` (a check that has to be fixed by
-hand), `Unknown` (a check whose fact was not given), `Skipped` (a `DependsOn` rule is not ready) and
+hand: Enforce never changes it), `Unknown` (a check whose fact was not given), `Skipped` (a `DependsOn` rule is not ready) and
 `Error` (invalid rule or a failed read).
 
 Every changed rule is read again after Enforce: `Verified` is `$true` when the change shows, `$false` when it does
 not (a policy or a protection may undo it, or it needs a restart). `RequiresRestart` says whether the change needs
 a restart, and `Restorable` whether the provider returned how to undo it.
+
 ## Development
 
 ```powershell
@@ -328,9 +375,8 @@ a restart, and `Restorable` whether the provider returned how to undo it.
 The repository follows the layout of the [Sampler](https://github.com/gaelcolas/Sampler) module
 template: the package is built from the runtime files only, and the QA tests check that every
 command has complete help, that the code passes PSScriptAnalyzer with
-[`PSScriptAnalyzerSettings.psd1`](PSScriptAnalyzerSettings.psd1) (including Windows PowerShell 5.1
-compatibility) and that the changelog is up to date. The provider tests mock `auditpol`, `secedit`
-and the firewall cmdlets; the CI workflow runs the baseline audit tests on its hosted Windows runner, which runs with administrator rights, on Windows PowerShell 5.1 and PowerShell 7, and installs the built package with `Install-Module`. Pushing a `v*` tag
+[`PSScriptAnalyzerSettings.psd1`](PSScriptAnalyzerSettings.psd1) (including its PowerShell 7 rules) and that the changelog is up to date. The provider tests mock `auditpol`, `secedit`
+and the firewall cmdlets; the CI workflow runs the baseline audit tests on its hosted Windows runner, which runs with administrator rights, on PowerShell 7. Pushing a `v*` tag
 publishes the version to the PowerShell Gallery.
 
 See [CONTRIBUTING](.github/CONTRIBUTING.md), [SECURITY](SECURITY.md) and the [changelog](CHANGELOG.md).

@@ -1,4 +1,4 @@
-# ThemisRules Check provider: a condition someone has to fix by hand, such as Secure Boot in the
+﻿# ThemisRules Check provider: a condition someone has to fix by hand, such as Secure Boot in the
 # firmware or BitLocker. Enforce never changes anything.
 #
 #   Fact       Name of a fact passed with -Facts, for example SecureBootOn.
@@ -9,16 +9,10 @@
 function Invoke-ThemisCheckRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
     $null = $Mode   # Checks are the same in both modes: they are never applied.
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     if ([string]::IsNullOrWhiteSpace("$($Rule.Fact)")) {
         $result.Status = 'Error'
         $result.Reason = 'Check rule has no Fact.'

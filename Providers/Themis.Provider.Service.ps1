@@ -1,4 +1,4 @@
-# Themis Service Provider
+﻿# Themis Service Provider
 # Handles 'Service' type rules.
 # Actions supported: State (Running/Stopped), StartupType (Automatic/Manual/Disabled), Action = Absent.
 # AllowStricter = $true accepts a startup type stricter than StartupType (Disabled meets Manual).
@@ -42,61 +42,139 @@ function Set-ThemisServiceStartup {
     }
 }
 
+function Set-ThemisMissingServiceResult {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Changes only the result object it is given; changes nothing on the system.')]
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][System.Collections.Specialized.OrderedDictionary]$Result, [Parameter(Mandatory = $true)]$Rule)
+
+    # A service that is not installed cannot run: rules that only want it absent, stopped or disabled are met.
+    $wantsRunning = $Rule.State -eq 'Running' -or ($Rule.StartupType -and $Rule.StartupType -ne 'Disabled')
+    $Result.Actual = 'Missing'
+    $Result.Data = @{ Missing = $true }
+    if ($Rule.Action -eq 'Absent' -or -not $wantsRunning) {
+        Set-ThemisProviderStatus -Result $Result -Status 'Compliant' -Reason 'Service is not installed.'
+        $Result.IsCompliant = $true
+        return
+    }
+    # Installing a service is not something Themis does: the rule fails.
+    Set-ThemisProviderStatus -Result $Result -Status 'MissingService' -Reason "Required service '$($Rule.Name)' not installed."
+}
+
+function Invoke-ThemisServiceChange {
+    <#
+    .SYNOPSIS
+        Checks the startup type and the state of a service and, in Enforce mode, sets them. Each reason and the
+        Changed flag are written to -Change as they happen, so a failure halfway still reports what was changed.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]$Service,
+        [Parameter(Mandatory = $true)]$Rule,
+        [Parameter(Mandatory = $true)][string]$Mode,
+        [Parameter(Mandatory = $true)][bool]$AllowStricter,
+        [Parameter(Mandatory = $true)][hashtable]$Change
+    )
+
+    if ($Rule.StartupType -and -not (Test-ThemisStartupType -Actual "$($Service.StartType)" -Wanted "$($Rule.StartupType)" -AllowStricter $AllowStricter)) {
+        $Change.Reasons.Add("Startup mismatch (Expected: $($Rule.StartupType), Actual: $($Service.StartType)).")
+        if ($Mode -eq 'Enforce') {
+            $Change.Changed = $true
+            Set-ThemisServiceStartup -Name $Service.Name -StartupType "$($Rule.StartupType)" -Confirm:$false
+            $Change.Reasons.Add("[Fixed] Startup type set to $($Rule.StartupType).")
+            # A disabled service that keeps running is still exposed: stop it, unless the rule says otherwise.
+            if ("$($Rule.StartupType)" -eq 'Disabled' -and -not $Rule.State -and "$($Service.Status)" -eq 'Running') {
+                Stop-Service -Name $Service.Name -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
+    if ($Rule.State -and $Service.Status -ne $Rule.State) {
+        $Change.Reasons.Add("State mismatch (Expected: $($Rule.State), Actual: $($Service.Status)).")
+        if ($Mode -eq 'Enforce') {
+            if ($Rule.State -notin 'Running', 'Stopped') { throw "Unsupported service State '$($Rule.State)'. Use Running or Stopped." }
+            $Change.Changed = $true
+            if ($Rule.State -eq 'Running') { Start-Service -Name $Service.Name -ErrorAction Stop }
+            else { Stop-Service -Name $Service.Name -Force -ErrorAction Stop }
+            $Change.Reasons.Add("[Fixed] Service state changed to $($Rule.State).")
+        }
+    }
+}
+
+function Set-ThemisServiceOutcome {
+    <#
+    .SYNOPSIS
+        The status, reason and restore rule of a service once its checks are done. Enforce reads the service again
+        instead of assuming the change worked.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Changes only the result object it is given; the service changes were made before, by Invoke-ThemisServiceChange.')]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][System.Collections.Specialized.OrderedDictionary]$Result,
+        [Parameter(Mandatory = $true)]$Service,
+        [Parameter(Mandatory = $true)]$Rule,
+        [Parameter(Mandatory = $true)][string]$Mode,
+        [Parameter(Mandatory = $true)][hashtable]$Change,
+        [Parameter(Mandatory = $true)][System.Collections.Specialized.OrderedDictionary]$Previous,
+        [Parameter(Mandatory = $true)][bool]$AllowStricter
+    )
+
+    if ($Change.Reasons.Count -eq 0) {
+        Set-ThemisProviderStatus -Result $Result -Status 'Compliant' -Reason 'Service matches configuration.'
+        $Result.IsCompliant = $true
+        return
+    }
+    if ($Mode -ne 'Enforce') {
+        Set-ThemisProviderStatus -Result $Result -Status 'Non-Compliant'
+        $Result.IsCompliant = $false
+        $Result.Reason = $Change.Reasons -join ' '
+        return
+    }
+    if ($Rule.Action -eq 'Absent') {
+        Set-ThemisProviderStatus -Result $Result -Status 'Fixed'
+        $Result.IsCompliant = $true
+        $Change.Reasons.Add('A deleted service cannot be restored from a backup.')
+    }
+    else {
+        if ($Change.Changed -and $Previous.Count -gt 1) { $Result.Previous = $Previous }
+        $Service.Refresh()
+        $startupOk = -not $Rule.StartupType -or (Test-ThemisStartupType -Actual "$($Service.StartType)" -Wanted "$($Rule.StartupType)" -AllowStricter $AllowStricter)
+        $stateOk = -not $Rule.State -or $Service.Status -eq $Rule.State
+        if ($startupOk -and $stateOk) {
+            Set-ThemisProviderStatus -Result $Result -Status 'Fixed'
+            $Result.IsCompliant = $true
+        }
+        else {
+            Set-ThemisProviderStatus -Result $Result -Status 'EnforceFailed'
+            $Result.IsCompliant = $false
+            $Change.Reasons.Add("After the change the service is $($Service.Status) ($($Service.StartType)).")
+        }
+    }
+    $Result.Reason = $Change.Reasons -join ' '
+}
+
 function Invoke-ThemisServiceRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{
-        Status      = "Unknown"
-        IsCompliant = $false
-        Reason      = ""
-        Actual      = $null
-    }
+    $result = New-ThemisProviderResult
 
     # Get-Service treats the name as a wildcard pattern: a rule named "*" would match every
     # service and, with Action = Absent in Enforce mode, delete them. Only exact names are allowed.
     if ([string]::IsNullOrWhiteSpace($Rule.Name) -or [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($Rule.Name)) {
-        $result.Status = "Error"
-        $result.Reason = "Service rule needs an exact service name without wildcards: '$($Rule.Name)'."
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Service rule needs an exact service name without wildcards: '$($Rule.Name)'."
         return $result
     }
 
     try {
         $svc = Get-Service -Name $Rule.Name -ErrorAction SilentlyContinue | Select-Object -First 1
-
         if ($null -eq $svc) {
-            # Service Missing
-            # A service that is not installed cannot run: rules that only want it absent,
-            # stopped or disabled are met.
-            $wantsRunning = $Rule.State -eq 'Running' -or ($Rule.StartupType -and $Rule.StartupType -ne 'Disabled')
-            if ($Rule.Action -eq "Absent" -or -not $wantsRunning) {
-                $result.Status = "Compliant"
-                $result.IsCompliant = $true
-                $result.Reason = "Service is not installed."
-                $result.Actual = "Missing"
-                $result.Data = @{ Missing = $true }
-                return $result
-            }
-            else {
-                $result.Status = "MissingService"
-                $result.Reason = "Required service '$($Rule.Name)' not installed."
-                $result.Actual = "Missing"
-                $result.Data = @{ Missing = $true }
-                # Cannot enforce "Install" easily, so we return failed.
-                return $result
-            }
+            Set-ThemisMissingServiceResult -Result $result -Rule $Rule
+            return $result
         }
 
         $result.Actual = "$($svc.Status) ($($svc.StartType))"
         $result.Data = @{ Missing = $false; Status = "$($svc.Status)"; StartType = "$($svc.StartType)" }
-        $reasons = @()
         $allowStricter = [bool]$Rule.AllowStricter
 
         # What to restore. Only states and startup types a rule can express are recorded; a deleted
@@ -105,98 +183,33 @@ function Invoke-ThemisServiceRule {
         if ("$($svc.Status)" -in 'Running', 'Stopped') { $previous.State = "$($svc.Status)" }
         if ("$($svc.StartType)" -in 'Automatic', 'Manual', 'Disabled') { $previous.StartupType = "$($svc.StartType)" }
 
-        # Check Startup Type
-        $changed = $false
+        $change = @{ Changed = $false; Reasons = [System.Collections.Generic.List[string]]::new() }
         try {
-            if ($Rule.StartupType) {
-                if (-not (Test-ThemisStartupType -Actual "$($svc.StartType)" -Wanted "$($Rule.StartupType)" -AllowStricter $allowStricter)) {
-                    $reasons += "Startup mismatch (Expected: $($Rule.StartupType), Actual: $($svc.StartType))."
-
-                    if ($Mode -eq "Enforce") {
-                        $changed = $true
-                        Set-ThemisServiceStartup -Name $svc.Name -StartupType "$($Rule.StartupType)" -Confirm:$false
-                        $reasons += "[Fixed] Startup type set to $($Rule.StartupType)."
-                        # A disabled service that keeps running is still exposed: stop it, unless the rule says otherwise.
-                        if ("$($Rule.StartupType)" -eq 'Disabled' -and -not $Rule.State -and "$($svc.Status)" -eq 'Running') {
-                            Stop-Service -Name $svc.Name -Force -ErrorAction SilentlyContinue
-                        }
-                    }
-                }
-            }
-
-            # Check State
-            if ($Rule.State) {
-                if ($svc.Status -ne $Rule.State) {
-                    $reasons += "State mismatch (Expected: $($Rule.State), Actual: $($svc.Status))."
-
-                    if ($Mode -eq "Enforce") {
-                        if ($Rule.State -notin 'Running', 'Stopped') { throw "Unsupported service State '$($Rule.State)'. Use Running or Stopped." }
-                        $changed = $true
-                        if ($Rule.State -eq "Running") { Start-Service -Name $svc.Name -ErrorAction Stop }
-                        else { Stop-Service -Name $svc.Name -Force -ErrorAction Stop }
-                        $reasons += "[Fixed] Service state changed to $($Rule.State)."
-                    }
-                }
-            }
+            Invoke-ThemisServiceChange -Service $svc -Rule $Rule -Mode $Mode -AllowStricter $allowStricter -Change $change
         }
         catch {
             # Part of the rule may already be applied (for example the startup type changed but the
             # service did not start): keep what to restore, so the backup can undo that part.
-            if ($changed -and $previous.Count -gt 1) { $result.Previous = $previous }
-            $result.Status = if ($changed) { 'EnforceFailed' } else { 'Error' }
-            $result.Reason = (@($reasons) + "Failed: $($_.Exception.Message)") -join ' '
+            if ($change.Changed -and $previous.Count -gt 1) { $result.Previous = $previous }
+            $result.Status = if ($change.Changed) { 'EnforceFailed' } else { 'Error' }
+            $result.Reason = (@($change.Reasons) + "Failed: $($_.Exception.Message)") -join ' '
             $svc.Refresh()
             $result.Actual = "$($svc.Status) ($($svc.StartType))"
             return $result
         }
 
         # Check Action: Absent (Removal)
-        if ($Rule.Action -eq "Absent") {
-            $reasons += "Service exists but should be absent."
-            if ($Mode -eq "Enforce") {
+        if ($Rule.Action -eq 'Absent') {
+            $change.Reasons.Add('Service exists but should be absent.')
+            if ($Mode -eq 'Enforce') {
                 Stop-Service -Name $svc.Name -Force -ErrorAction SilentlyContinue
                 $null = & (Get-ThemisSystemTool 'sc.exe') delete $svc.Name
                 if ($LASTEXITCODE -ne 0) { throw "sc.exe delete '$($svc.Name)' failed with exit code $LASTEXITCODE." }
-                $reasons += "[Fixed] Service deleted via SC."
+                $change.Reasons.Add('[Fixed] Service deleted via SC.')
             }
         }
 
-        # Finalize
-        if ($reasons.Count -gt 0) {
-            if ($Mode -eq "Enforce") {
-                if ($Rule.Action -eq 'Absent') {
-                    $result.IsCompliant = $true
-                    $result.Status = "Fixed"
-                    $reasons += 'A deleted service cannot be restored from a backup.'
-                }
-                else {
-                    if ($changed -and $previous.Count -gt 1) { $result.Previous = $previous }
-                    # Read the service again instead of assuming the change worked.
-                    $svc.Refresh()
-                    $startupOk = -not $Rule.StartupType -or (Test-ThemisStartupType -Actual "$($svc.StartType)" -Wanted "$($Rule.StartupType)" -AllowStricter $allowStricter)
-                    $stateOk = -not $Rule.State -or $svc.Status -eq $Rule.State
-                    if ($startupOk -and $stateOk) {
-                        $result.IsCompliant = $true
-                        $result.Status = "Fixed"
-                    }
-                    else {
-                        $result.IsCompliant = $false
-                        $result.Status = "EnforceFailed"
-                        $reasons += "After the change the service is $($svc.Status) ($($svc.StartType))."
-                    }
-                }
-            }
-            else {
-                $result.IsCompliant = $false
-                $result.Status = "Non-Compliant"
-            }
-            $result.Reason = $reasons -join " "
-        }
-        else {
-            $result.IsCompliant = $true
-            $result.Status = "Compliant"
-            $result.Reason = "Service matches configuration."
-        }
+        Set-ThemisServiceOutcome -Result $result -Service $svc -Rule $Rule -Mode $Mode -Change $change -Previous $previous -AllowStricter $allowStricter
 
         # Refresh Actual if changed
         if ($Rule.Action -ne 'Absent' -or $Mode -ne 'Enforce') {
@@ -205,11 +218,9 @@ function Invoke-ThemisServiceRule {
             $result.Data = @{ Missing = $false; Status = "$($svc.Status)"; StartType = "$($svc.StartType)" }
         }
         else { $result.Actual = 'Deleted' }
-
     }
     catch {
-        $result.Status = "Error"
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
 
     return $result

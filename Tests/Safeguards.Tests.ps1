@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
 
     function New-TestPolicy([string]$Path, [System.Collections.IDictionary]$Content) {
@@ -7,7 +7,7 @@ BeforeAll {
     }
 }
 
-Describe 'Verified and RequiresRestart' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Verified and RequiresRestart' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisSafe' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisSafe' -Name 'Level' -Value 1 -PropertyType DWord -Force | Out-Null
@@ -42,7 +42,7 @@ Describe 'Verified and RequiresRestart' -Skip:(-not $IsWindows -and $PSVersionTa
     }
 }
 
-Describe 'Invoke-ThemisPolicy -RollbackOnFailure' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Invoke-ThemisPolicy -RollbackOnFailure' -Skip:(-not $IsWindows) {
     It 'undoes the changes of the run when a later rule fails, and stops' {
         New-Item -Path 'TestRegistry:\ThemisAtomic' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisAtomic' -Name 'A' -Value 1 -PropertyType DWord -Force | Out-Null
@@ -91,7 +91,7 @@ Describe 'Test-ThemisPolicy and -Strict' {
     }
 }
 
-Describe 'Backup content hash' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Backup content hash' -Skip:(-not $IsWindows) {
     It 'refuses to restore a backup that was edited after it was saved' {
         # Without elevation: elevated (as in CI) the temporary folder is refused earlier, for being writable by users.
         Mock -ModuleName ThemisRules Test-ThemisElevated { $false }

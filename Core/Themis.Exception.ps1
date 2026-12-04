@@ -1,4 +1,4 @@
-# ThemisRules: exceptions, accepted deviations from a policy.
+﻿# ThemisRules: exceptions, accepted deviations from a policy.
 #
 # An exception names a rule by ID and says why it does not have to comply, and optionally until when and who
 # accepted it. While it is valid, a rule that does not comply is Excepted instead of Non-Compliant, and Enforce

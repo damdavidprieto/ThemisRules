@@ -1,4 +1,4 @@
-function Get-ThemisFact {
+﻿function Get-ThemisFact {
     <#
     .SYNOPSIS
         Reads facts about this machine (Secure Boot, BitLocker, memory integrity, antivirus, updates...) for AppliesIf

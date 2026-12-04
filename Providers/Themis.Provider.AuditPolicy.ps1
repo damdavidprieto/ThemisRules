@@ -1,4 +1,4 @@
-# ThemisRules AuditPolicy provider: Advanced Audit Policy subcategories (auditpol).
+﻿# ThemisRules AuditPolicy provider: Advanced Audit Policy subcategories (auditpol).
 #
 # Rules name the subcategory by GUID, because subcategory names depend on the Windows display
 # language. Setting is what must be audited: Success, Failure, SuccessAndFailure or NoAuditing.
@@ -8,15 +8,9 @@
 function Invoke-ThemisAuditPolicyRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $names = @{ 0 = 'NoAuditing'; 1 = 'Success'; 2 = 'Failure'; 3 = 'SuccessAndFailure' }
     $required = @{ 'NoAuditing' = 0; 'Success' = 1; 'Failure' = 2; 'SuccessAndFailure' = 3 }
 
@@ -80,8 +74,7 @@ function Invoke-ThemisAuditPolicyRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
 
     return $result

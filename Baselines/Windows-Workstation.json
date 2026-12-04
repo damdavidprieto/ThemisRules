@@ -1,4 +1,4 @@
-{
+﻿{
     "Meta": {
         "Name": "Windows workstation baseline",
         "Version": "2.0.0",
@@ -21,6 +21,9 @@
             "Value": 1,
             "Type": "DWord",
             "Description": "Turning UAC off runs every program with full administrator rights.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Account Control: Run all administrators in Admin Approval Mode"
+            ],
             "Default": 1
         },
         {
@@ -28,6 +31,9 @@
             "MacroLevel": "L1",
             "Name": "UAC: prompt administrators for consent on the secure desktop",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Account Control: Behavior of the elevation prompt for administrators in Admin Approval Mode"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
             "ValueName": "ConsentPromptBehaviorAdmin",
             "Value": 2,
@@ -42,12 +48,18 @@
             "Value": 1,
             "Type": "DWord",
             "Description": "Other programs cannot see or click the prompt.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Account Control: Switch to the secure desktop when prompting for elevation"
+            ],
             "Default": 1
         },
         {
             "ID": "WIN-UAC-004",
             "MacroLevel": "L1",
             "Name": "UAC: Admin Approval Mode for the built-in Administrator",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Account Control: Admin Approval Mode for the built-in Administrator account"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
             "ValueName": "FilterAdministratorToken",
             "Value": 1,
@@ -64,6 +76,9 @@
             "Type": "DWord",
             "Description": "Limits pass-the-hash with local administrator accounts.",
             "Caution": "Remote administration with a local account other than the built-in Administrator stops working over the network: its token is filtered, so PsExec, administrative shares and remote services no longer get administrator rights with it. Enforce only where nothing depends on that.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Account Control: Apply UAC restrictions to local accounts on network logons"
+            ],
             "Default": 0
         },
         {
@@ -74,7 +89,10 @@
             "ValueName": "ConsentPromptBehaviorUser",
             "Value": 0,
             "Type": "DWord",
-            "Description": "Standard users cannot type administrator credentials into a prompt; administrators log on to elevate."
+            "Description": "Standard users cannot type administrator credentials into a prompt; administrators log on to elevate.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Account Control: Behavior of the elevation prompt for standard users"
+            ]
         },
         {
             "ID": "WIN-SYS-001",
@@ -87,7 +105,10 @@
             "Comparison": "Between",
             "Min": 1,
             "Max": 900,
-            "Description": "0 means the session never locks."
+            "Description": "0 means the session never locks.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Interactive logon: Machine inactivity limit"
+            ]
         },
         {
             "ID": "WIN-SYS-002",
@@ -99,6 +120,9 @@
             "Value": "0",
             "Type": "String",
             "Description": "Automatic logon stores the password in the registry.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Registry Winlogon\\AutoAdminLogon = 0 (automatic logon disabled)"
+            ],
             "Default": "0"
         },
         {
@@ -106,6 +130,9 @@
             "MacroLevel": "L1",
             "Name": "Do not keep plain-text passwords in memory (WDigest)",
             "Severity": "Critical",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: MSS: (WDigest) WDigest Authentication"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\WDigest",
             "ValueName": "UseLogonCredential",
             "Value": 0,
@@ -118,6 +145,9 @@
             "Name": "Send NTLMv2 responses only; refuse LM and NTLM",
             "Severity": "High",
             "Caution": "Clients and servers that only offer NTLMv1 or LM cannot authenticate with this machine (old NAS devices, printers, legacy servers). Audit WIN-CRED-013 and WIN-CRED-014 first to see who still uses them.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network security: LAN Manager authentication level"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
             "ValueName": "LmCompatibilityLevel",
             "Value": 5,
@@ -128,6 +158,9 @@
             "MacroLevel": "L1",
             "Name": "Do not store LAN Manager password hashes",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network security: Do not store LAN Manager hash value on next password change"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
             "ValueName": "NoLMHash",
             "Value": 1,
@@ -139,6 +172,9 @@
             "MacroLevel": "L1",
             "Name": "Block anonymous enumeration of SAM accounts",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network access: Do not allow anonymous enumeration of SAM accounts"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
             "ValueName": "RestrictAnonymousSAM",
             "Value": 1,
@@ -150,6 +186,9 @@
             "MacroLevel": "L1",
             "Name": "Block anonymous enumeration of SAM accounts and shares",
             "Caution": "Anonymous enumeration of accounts and shares is blocked: old network tools, and some trust setups, that rely on it stop working.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network access: Do not allow anonymous enumeration of SAM accounts and shares"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
             "ValueName": "RestrictAnonymous",
             "Value": 1,
@@ -159,6 +198,9 @@
             "ID": "WIN-CRED-006",
             "MacroLevel": "L1",
             "Name": "Do not apply Everyone permissions to anonymous users",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network access: Let Everyone permissions apply to anonymous users"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
             "ValueName": "EveryoneIncludesAnonymous",
             "Value": 0,
@@ -169,6 +211,9 @@
             "ID": "WIN-CRED-007",
             "MacroLevel": "L1",
             "Name": "Only administrators may query the SAM remotely",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network access: Restrict clients allowed to make remote calls to SAM"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
             "ValueName": "RestrictRemoteSAM",
             "Value": "O:BAG:BAD:(A;;RC;;;BA)",
@@ -180,6 +225,9 @@
             "Name": "Blank passwords only work for console logons",
             "Severity": "High",
             "Caution": "Local accounts with an empty password can only sign in at the console, not over the network.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Accounts: Limit local account use of blank passwords to console logon only"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
             "ValueName": "LimitBlankPasswordUse",
             "Value": 1,
@@ -195,7 +243,10 @@
             "ValueName": "RunAsPPL",
             "Value": 1,
             "Type": "DWord",
-            "Description": "Protects credentials in LSASS memory. Some third-party authentication plug-ins must be signed to keep working."
+            "Description": "Protects credentials in LSASS memory. Some third-party authentication plug-ins must be signed to keep working.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure LSASS to run as a protected process"
+            ]
         },
         {
             "ID": "WIN-NET-001",
@@ -207,7 +258,10 @@
             "Value": 0,
             "Type": "DWord",
             "Description": "SMBv1 was the vector of WannaCry and NotPetya.",
-            "Caution": "This machine stops serving shares to SMBv1-only clients (old NAS devices, printers, Windows XP or Server 2003). The SMBv1 client is a separate Windows feature."
+            "Caution": "This machine stops serving shares to SMBv1-only clients (old NAS devices, printers, Windows XP or Server 2003). The SMBv1 client is a separate Windows feature.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Registry LanmanServer\\Parameters SMB1 = 0 (SMBv1 server disabled)"
+            ]
         },
         {
             "ID": "WIN-NET-002",
@@ -215,6 +269,9 @@
             "Name": "SMB server: always sign communications",
             "Severity": "High",
             "Caution": "Clients that do not sign SMB traffic cannot connect to the shares of this machine.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Microsoft network server: Digitally sign communications (always)"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
             "ValueName": "RequireSecuritySignature",
             "Value": 1,
@@ -226,6 +283,9 @@
             "Name": "SMB client: always sign communications",
             "Severity": "High",
             "Caution": "This machine cannot connect to SMB servers that do not offer signing, such as some old NAS devices.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Microsoft network client: Digitally sign communications (always)"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters",
             "ValueName": "RequireSecuritySignature",
             "Value": 1,
@@ -237,6 +297,9 @@
             "Name": "SMB client: never send unencrypted passwords to third-party servers",
             "Severity": "High",
             "Caution": "Old servers that need plain-text SMB passwords stop accepting this machine.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Microsoft network client: Send unencrypted password to third-party SMB servers"
+            ],
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters",
             "ValueName": "EnablePlainTextPassword",
             "Value": 0,
@@ -251,7 +314,10 @@
             "ValueName": "EnableMulticast",
             "Value": 0,
             "Type": "DWord",
-            "Description": "LLMNR answers can be spoofed on the local network to capture credentials."
+            "Description": "LLMNR answers can be spoofed on the local network to capture credentials.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn off multicast name resolution"
+            ]
         },
         {
             "ID": "WIN-NET-006",
@@ -261,7 +327,10 @@
             "ValueName": "NodeType",
             "Value": 2,
             "Type": "DWord",
-            "Description": "Stops NetBIOS broadcast queries, which can be spoofed."
+            "Description": "Stops NetBIOS broadcast queries, which can be spoofed.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Registry NetBT\\Parameters NodeType = 2 (NetBIOS node type P-node)"
+            ]
         },
         {
             "ID": "WIN-RDP-001",
@@ -269,6 +338,9 @@
             "Name": "Remote Desktop: require Network Level Authentication",
             "Severity": "High",
             "Caution": "Remote Desktop clients without Network Level Authentication cannot connect to this machine.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Require user authentication for remote connections by using Network Level Authentication"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
             "ValueName": "UserAuthentication",
             "Value": 1,
@@ -279,6 +351,9 @@
             "MacroLevel": "L1",
             "Name": "Remote Desktop: high encryption level",
             "Caution": "Very old Remote Desktop clients that do not support high encryption cannot connect.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Set client connection encryption level"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
             "ValueName": "MinEncryptionLevel",
             "Value": 3,
@@ -288,6 +363,9 @@
             "ID": "WIN-RDP-003",
             "MacroLevel": "L1",
             "Name": "Turn off solicited Remote Assistance",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure Offer Remote Assistance"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
             "ValueName": "fAllowToGetHelp",
             "Value": 0,
@@ -297,6 +375,9 @@
             "ID": "WIN-RDP-004",
             "MacroLevel": "L2",
             "Name": "Remote Desktop: always prompt for the password",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Always prompt for password upon connection"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
             "ValueName": "fPromptForPassword",
             "Value": 1,
@@ -308,6 +389,9 @@
             "Name": "WinRM client: no Basic authentication",
             "Severity": "High",
             "Caution": "Scripts on this machine cannot use WinRM with Basic authentication to other machines.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Allow Basic authentication (WinRM client)"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Client",
             "ValueName": "AllowBasic",
             "Value": 0,
@@ -319,6 +403,9 @@
             "Name": "WinRM client: no unencrypted traffic",
             "Severity": "High",
             "Caution": "Scripts on this machine cannot use WinRM over unencrypted traffic to other machines.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Allow unencrypted traffic (WinRM client)"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Client",
             "ValueName": "AllowUnencryptedTraffic",
             "Value": 0,
@@ -330,6 +417,9 @@
             "Name": "WinRM service: no Basic authentication",
             "Severity": "High",
             "Caution": "Remote WinRM clients cannot use Basic authentication to this machine.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Allow Basic authentication (WinRM service)"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Service",
             "ValueName": "AllowBasic",
             "Value": 0,
@@ -341,6 +431,9 @@
             "Name": "WinRM service: no unencrypted traffic",
             "Severity": "High",
             "Caution": "Remote WinRM clients cannot use unencrypted traffic to this machine.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Allow unencrypted traffic (WinRM service)"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Service",
             "ValueName": "AllowUnencryptedTraffic",
             "Value": 0,
@@ -351,6 +444,9 @@
             "MacroLevel": "L1",
             "Name": "Turn off AutoPlay on all drives",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn off Autoplay"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
             "ValueName": "NoDriveTypeAutoRun",
             "Value": 255,
@@ -361,6 +457,9 @@
             "MacroLevel": "L1",
             "Name": "Do not run AutoRun commands",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Set the default behavior for AutoRun"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
             "ValueName": "NoAutorun",
             "Value": 1,
@@ -376,12 +475,18 @@
             "Value": 0,
             "Type": "DWord",
             "Description": "Otherwise any user can install an MSI package as SYSTEM.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Always install with elevated privileges (Windows Installer)"
+            ],
             "Default": 0
         },
         {
             "ID": "WIN-MAL-004",
             "MacroLevel": "L1",
             "Name": "Microsoft Defender: block potentially unwanted applications",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure detection for potentially unwanted applications"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender",
             "ValueName": "PUAProtection",
             "Value": 1,
@@ -391,6 +496,9 @@
             "ID": "WIN-MAL-005",
             "MacroLevel": "L1",
             "Name": "SmartScreen for apps and files: enabled",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure Windows Defender SmartScreen"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
             "ValueName": "EnableSmartScreen",
             "Value": 1,
@@ -400,6 +508,9 @@
             "ID": "WIN-MAL-006",
             "MacroLevel": "L1",
             "Name": "SmartScreen: warn and prevent bypass",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure Windows Defender SmartScreen: Warn and prevent bypass"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
             "ValueName": "ShellSmartScreenLevel",
             "Value": "Block",
@@ -413,12 +524,18 @@
             "ValueName": "Enabled",
             "Value": 0,
             "Type": "DWord",
-            "Description": "Blocks .vbs and .js scripts, a common malware vector. Breaks logon scripts and tools that use them."
+            "Description": "Blocks .vbs and .js scripts, a common malware vector. Breaks logon scripts and tools that use them.",
+            "References": [
+                "Hardening choice: no Microsoft or CIS benchmark item was found for it. Registry location: archived Microsoft TechNet article ee198684 (Disabling Windows Script Host); CISA CM0078"
+            ]
         },
         {
             "ID": "WIN-LOG-001",
             "MacroLevel": "L1",
             "Name": "Include the command line in process creation events",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Include command line in process creation events"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit",
             "ValueName": "ProcessCreationIncludeCmdLine_Enabled",
             "Value": 1,
@@ -432,13 +549,19 @@
             "ValueName": "SCENoApplyLegacyAuditPolicy",
             "Value": 1,
             "Type": "DWord",
-            "Description": "Without it, legacy category settings can override the AuditPolicyRules of this baseline."
+            "Description": "Without it, legacy category settings can override the AuditPolicyRules of this baseline.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Audit: Force audit policy subcategory settings (Windows Vista or later) to override audit policy category settings"
+            ]
         },
         {
             "ID": "WIN-LOG-003",
             "MacroLevel": "L1",
             "Name": "PowerShell script block logging",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn on PowerShell Script Block Logging"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging",
             "ValueName": "EnableScriptBlockLogging",
             "Value": 1,
@@ -452,12 +575,18 @@
             "ValueName": "EnableTranscripting",
             "Value": 1,
             "Type": "DWord",
-            "Description": "Records every PowerShell session to text files in the user documents folder."
+            "Description": "Records every PowerShell session to text files in the user documents folder.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn on PowerShell Transcription"
+            ]
         },
         {
             "ID": "WIN-LOG-005",
             "MacroLevel": "L1",
             "Name": "Security event log size: 192 MB or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Specify the maximum log file size (KB): Security log"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\EventLog\\Security",
             "ValueName": "MaxSize",
             "Value": 196608,
@@ -468,6 +597,9 @@
             "ID": "WIN-LOG-006",
             "MacroLevel": "L1",
             "Name": "Application event log size: 32 MB or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Specify the maximum log file size (KB): Application log"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\EventLog\\Application",
             "ValueName": "MaxSize",
             "Value": 32768,
@@ -478,6 +610,9 @@
             "ID": "WIN-LOG-007",
             "MacroLevel": "L1",
             "Name": "System event log size: 32 MB or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Specify the maximum log file size (KB): System log"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\EventLog\\System",
             "ValueName": "MaxSize",
             "Value": 32768,
@@ -488,6 +623,9 @@
             "ID": "WIN-PRV-001",
             "MacroLevel": "L2",
             "Name": "Diagnostic data: required only",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Allow Telemetry: Required diagnostic data only"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
             "ValueName": "AllowTelemetry",
             "Value": 1,
@@ -499,6 +637,9 @@
             "MacroLevel": "L1",
             "Name": "Defender: real-time protection not turned off",
             "Severity": "Critical",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn off real-time protection"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
             "ValueName": "DisableRealtimeMonitoring",
             "Value": 0,
@@ -510,6 +651,9 @@
             "MacroLevel": "L1",
             "Name": "Defender: behavior monitoring not turned off",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn on behavior monitoring"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
             "ValueName": "DisableBehaviorMonitoring",
             "Value": 0,
@@ -520,6 +664,9 @@
             "ID": "WIN-DEF-003",
             "MacroLevel": "L1",
             "Name": "Defender: scan downloaded files and attachments",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Scan all downloaded files and attachments"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
             "ValueName": "DisableIOAVProtection",
             "Value": 0,
@@ -530,6 +677,9 @@
             "ID": "WIN-DEF-004",
             "MacroLevel": "L1",
             "Name": "Defender: script scanning not turned off",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn on script scanning"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
             "ValueName": "DisableScriptScanning",
             "Value": 0,
@@ -540,6 +690,9 @@
             "ID": "WIN-DEF-005",
             "MacroLevel": "L1",
             "Name": "Defender: scan removable drives",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Scan removable drives"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Scan",
             "ValueName": "DisableRemovableDriveScanning",
             "Value": 0,
@@ -549,6 +702,9 @@
             "ID": "WIN-DEF-006",
             "MacroLevel": "L1",
             "Name": "Defender: scan email",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn on e-mail scanning"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Scan",
             "ValueName": "DisableEmailScanning",
             "Value": 0,
@@ -558,6 +714,9 @@
             "ID": "WIN-DEF-007",
             "MacroLevel": "L1",
             "Name": "Defender: turn on attack surface reduction rules",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure Attack Surface Reduction rules"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR",
             "ValueName": "ExploitGuard_ASR_Rules",
             "Value": 1,
@@ -572,7 +731,10 @@
             "ValueName": "9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2",
             "Value": "1",
             "Type": "String",
-            "Description": "One of the rules Microsoft calls standard protection."
+            "Description": "One of the rules Microsoft calls standard protection.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule 9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2: Block credential stealing from the Windows local security authority subsystem (lsass.exe)"
+            ]
         },
         {
             "ID": "WIN-ASR-002",
@@ -583,7 +745,10 @@
             "ValueName": "56a863a9-875e-4185-98a7-b882c64b5ce5",
             "Value": "1",
             "Type": "String",
-            "Description": "One of the rules Microsoft calls standard protection."
+            "Description": "One of the rules Microsoft calls standard protection.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule 56a863a9-875e-4185-98a7-b882c64b5ce5: Block abuse of exploited vulnerable signed drivers"
+            ]
         },
         {
             "ID": "WIN-ASR-003",
@@ -593,12 +758,18 @@
             "ValueName": "e6db77e5-3df2-4cf1-b95a-636979351e5b",
             "Value": "1",
             "Type": "String",
-            "Description": "One of the rules Microsoft calls standard protection."
+            "Description": "One of the rules Microsoft calls standard protection.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule e6db77e5-3df2-4cf1-b95a-636979351e5b: Block persistence through WMI event subscription"
+            ]
         },
         {
             "ID": "WIN-ASR-004",
             "MacroLevel": "L2",
             "Name": "ASR: block executable content from email and webmail",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule be9ba2d9-53ea-4cdc-84e5-9b1eeee46550: Block executable content from email client and webmail"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules",
             "ValueName": "be9ba2d9-53ea-4cdc-84e5-9b1eeee46550",
             "Value": "1",
@@ -612,12 +783,18 @@
             "ValueName": "d4f940ab-401b-4efc-aadc-ad5f3c50688a",
             "Value": "1",
             "Type": "String",
-            "Description": "Can block Office add-ins and macros used by line-of-business applications."
+            "Description": "Can block Office add-ins and macros used by line-of-business applications.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule d4f940ab-401b-4efc-aadc-ad5f3c50688a: Block all Office applications from creating child processes"
+            ]
         },
         {
             "ID": "WIN-ASR-006",
             "MacroLevel": "L2",
             "Name": "ASR: block Office applications from creating executable content",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule 3b576869-a4ec-4529-8536-b80a7769e899: Block Office applications from creating executable content"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules",
             "ValueName": "3b576869-a4ec-4529-8536-b80a7769e899",
             "Value": "1",
@@ -627,6 +804,9 @@
             "ID": "WIN-ASR-007",
             "MacroLevel": "L2",
             "Name": "ASR: block Office applications from injecting code into other processes",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule 75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84: Block Office applications from injecting code into other processes"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules",
             "ValueName": "75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84",
             "Value": "1",
@@ -636,6 +816,9 @@
             "ID": "WIN-ASR-008",
             "MacroLevel": "L2",
             "Name": "ASR: block JavaScript or VBScript from launching downloaded executables",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule d3e037e1-3eb8-44c8-a917-57927947596d: Block JavaScript or VBScript from launching downloaded executable content"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules",
             "ValueName": "d3e037e1-3eb8-44c8-a917-57927947596d",
             "Value": "1",
@@ -645,6 +828,9 @@
             "ID": "WIN-ASR-009",
             "MacroLevel": "L2",
             "Name": "ASR: block execution of potentially obfuscated scripts",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule 5beb7efe-fd9a-4556-801d-275e5ffc04cc: Block execution of potentially obfuscated scripts"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules",
             "ValueName": "5beb7efe-fd9a-4556-801d-275e5ffc04cc",
             "Value": "1",
@@ -654,6 +840,9 @@
             "ID": "WIN-ASR-010",
             "MacroLevel": "L2",
             "Name": "ASR: block Win32 API calls from Office macros",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule 92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b: Block Win32 API calls from Office macros"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules",
             "ValueName": "92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b",
             "Value": "1",
@@ -663,6 +852,9 @@
             "ID": "WIN-ASR-011",
             "MacroLevel": "L2",
             "Name": "ASR: block untrusted and unsigned processes that run from USB",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4: Block untrusted and unsigned processes that run from USB"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules",
             "ValueName": "b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4",
             "Value": "1",
@@ -672,6 +864,9 @@
             "ID": "WIN-ASR-012",
             "MacroLevel": "L2",
             "Name": "ASR: block Adobe Reader from creating child processes",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Attack Surface Reduction rule 7674ba52-37eb-4a4f-a9a1-f0f9a1619a2c: Block Adobe Reader from creating child processes"
+            ],
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\ASR\\Rules",
             "ValueName": "7674ba52-37eb-4a4f-a9a1-f0f9a1619a2c",
             "Value": "1",
@@ -683,6 +878,9 @@
             "Name": "Only administrators can install printer drivers (Point and Print)",
             "Severity": "High",
             "Description": "PrintNightmare: a standard user connecting to a printer must not be able to install a driver, which runs as SYSTEM. Windows does this by default since August 2021.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Limits print driver installation to Administrators"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\PointAndPrint",
             "ValueName": "RestrictDriverInstallationToAdministrators",
@@ -694,6 +892,9 @@
             "MacroLevel": "L2",
             "Name": "Redirection Guard for the Print Spooler",
             "Description": "Stops the Print Spooler from following file system redirections, a common way to turn a spooler bug into a privilege escalation.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure Redirection Guard"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers",
             "ValueName": "RedirectionguardPolicy",
@@ -704,6 +905,9 @@
             "MacroLevel": "L2",
             "Name": "Printer connections use RPC over TCP",
             "Description": "RPC over TCP is authenticated and can be encrypted; named pipes over SMB are the older path that printing attacks use.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure RPC connection settings: Protocol to use for outgoing RPC connections"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\RPC",
             "ValueName": "RpcUseNamedPipeProtocol",
@@ -715,6 +919,9 @@
             "Name": "Kerberos uses AES only (no DES or RC4)",
             "Severity": "High",
             "Description": "RC4 Kerberos tickets can be cracked offline (Kerberoasting). AES128, AES256 and future types only. Matters on domain-joined machines.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Configure encryption types allowed for Kerberos"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Kerberos\\Parameters",
             "ValueName": "SupportedEncryptionTypes",
@@ -726,6 +933,9 @@
             "Name": "Memory integrity (HVCI) on",
             "Severity": "High",
             "Description": "Only signed code can run in the kernel, checked by the hypervisor: a vulnerable driver cannot be used to load unsigned code. This is the switch of Windows Security (Core isolation); some old drivers do not load with it.",
+            "References": [
+                "Microsoft Learn, Enable virtualization-based protection of code integrity, recommended settings: HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity Enabled = 1 (the rule does not check the UEFI lock)"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
             "ValueName": "Enabled",
@@ -740,6 +950,9 @@
             "MacroLevel": "L1",
             "Name": "Incoming NTLM traffic is audited",
             "Description": "Logs every incoming NTLM authentication (Microsoft-Windows-NTLM/Operational), so what still needs NTLM is known before it is turned off.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network security: Restrict NTLM: Audit Incoming NTLM Traffic"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\MSV1_0",
             "ValueName": "AuditReceivingNTLMTraffic",
@@ -750,6 +963,9 @@
             "MacroLevel": "L1",
             "Name": "Outgoing NTLM traffic is audited",
             "Description": "Logs NTLM authentications to other servers without blocking them.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network security: Restrict NTLM: Outgoing NTLM traffic to remote servers"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\MSV1_0",
             "ValueName": "RestrictSendingNTLMTraffic",
@@ -761,6 +977,9 @@
             "Name": "No MPR notifications with the logon password",
             "Severity": "High",
             "Description": "Network providers receive the password of every logon in clear text through MPR notifications; a malicious provider can collect them.",
+            "References": [
+                "Windows 11 registry setting Policies\\System\\EnableMPR = 0 (no MPR notifications with the logon password); see Meta.References"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
             "ValueName": "EnableMPR",
@@ -771,6 +990,9 @@
             "MacroLevel": "L1",
             "Name": "sudo is off",
             "Description": "sudo (Windows 11 24H2) lets a non-elevated window run elevated commands; off by default.",
+            "References": [
+                "Windows 11 24H2 registry setting Policies\\Microsoft\\Windows\\Sudo\\Enabled = 0 (sudo for Windows off); see Meta.References"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Sudo",
             "ValueName": "Enabled",
@@ -786,9 +1008,13 @@
             "ID": "WIN-NET-007",
             "MacroLevel": "L1",
             "Name": "SMB server slows down failed logons",
-            "Description": "Each failed SMB logon waits two seconds, which makes guessing passwords over SMB impractical. On by default in Windows 11 24H2.",
+            "Description": "Each failed SMB logon waits two seconds, which makes guessing passwords over SMB impractical. On by default in Windows 11 24H2 and Windows Server 2025. Group Policy: Lanman Server, Enable authentication rate limiter.",
+            "References": [
+                "Microsoft Learn, Policy CSP - LanmanServer, EnableAuthRateLimiter: Software\\Policies\\Microsoft\\Windows\\LanmanServer, 0 Disabled, 1 Enabled (default), Windows 11 24H2 and later",
+                "Microsoft Learn, Configure SMB authentication rate limiter: a 2-second delay after each failed NTLM or PKU2U authentication attempt"
+            ],
             "Type": "DWord",
-            "Path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+            "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LanmanServer",
             "ValueName": "EnableAuthRateLimiter",
             "Value": 1,
             "Default": 1,
@@ -802,7 +1028,11 @@
             "ID": "WIN-DEF-008",
             "MacroLevel": "L1",
             "Name": "Defender cloud protection (advanced MAPS)",
-            "Description": "Cloud protection detects new malware in seconds instead of waiting for the next signature update.",
+            "Description": "Cloud protection detects new malware in seconds instead of waiting for the next signature update. The value 2 is Advanced membership, the level the CIS benchmark sets.",
+            "References": [
+                "CIS Microsoft Defender Antivirus Benchmark v1.0.0, 1.5.3: Join Microsoft MAPS set to Enabled: Advanced",
+                "Microsoft Learn, Policy CSP - Defender, AllowCloudProtection (Join Microsoft MAPS, registry SpynetReporting): 0 Disabled, 1 Basic, 2 Advanced membership"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Spynet",
             "ValueName": "SpynetReporting",
@@ -813,6 +1043,9 @@
             "MacroLevel": "L1",
             "Name": "Defender sends safe samples automatically",
             "Description": "Files that may contain personal data are not sent without asking.",
+            "References": [
+                "Microsoft Learn, Policy CSP - Defender, SubmitSamplesConsent: 0 Always prompt, 1 Send safe samples automatically (default), 2 Never send, 3 Send all samples automatically"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Spynet",
             "ValueName": "SubmitSamplesConsent",
@@ -823,6 +1056,9 @@
             "MacroLevel": "L2",
             "Name": "Defender network protection blocks dangerous sites",
             "Description": "Blocks connections from any program to sites with a bad reputation, not only from the browser.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Prevent users and apps from accessing dangerous websites (network protection)"
+            ],
             "Type": "DWord",
             "Path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Windows Defender Exploit Guard\\Network Protection",
             "ValueName": "EnableNetworkProtection",
@@ -834,6 +1070,9 @@
             "ID": "WIN-AUD-001",
             "MacroLevel": "L1",
             "Name": "Audit Credential Validation",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Account Logon > Audit Credential Validation"
+            ],
             "Subcategory": "{0CCE923F-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         },
@@ -841,6 +1080,9 @@
             "ID": "WIN-AUD-002",
             "MacroLevel": "L1",
             "Name": "Audit Security Group Management",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Account Management > Audit Security Group Management"
+            ],
             "Subcategory": "{0CCE9237-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -848,6 +1090,9 @@
             "ID": "WIN-AUD-003",
             "MacroLevel": "L1",
             "Name": "Audit User Account Management",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Account Management > Audit User Account Management"
+            ],
             "Subcategory": "{0CCE9235-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         },
@@ -855,6 +1100,9 @@
             "ID": "WIN-AUD-004",
             "MacroLevel": "L1",
             "Name": "Audit Process Creation",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Detailed Tracking > Audit Process Creation"
+            ],
             "Subcategory": "{0CCE922B-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -862,6 +1110,9 @@
             "ID": "WIN-AUD-005",
             "MacroLevel": "L1",
             "Name": "Audit Account Lockout",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Logon/Logoff > Audit Account Lockout"
+            ],
             "Subcategory": "{0CCE9217-69AE-11D9-BED3-505054503030}",
             "Setting": "Failure"
         },
@@ -869,6 +1120,9 @@
             "ID": "WIN-AUD-006",
             "MacroLevel": "L1",
             "Name": "Audit Group Membership",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Logon/Logoff > Audit Group Membership"
+            ],
             "Subcategory": "{0CCE9249-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -876,6 +1130,9 @@
             "ID": "WIN-AUD-007",
             "MacroLevel": "L1",
             "Name": "Audit Logoff",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Logon/Logoff > Audit Logoff"
+            ],
             "Subcategory": "{0CCE9216-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -883,6 +1140,9 @@
             "ID": "WIN-AUD-008",
             "MacroLevel": "L1",
             "Name": "Audit Logon",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Logon/Logoff > Audit Logon"
+            ],
             "Subcategory": "{0CCE9215-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         },
@@ -890,6 +1150,9 @@
             "ID": "WIN-AUD-009",
             "MacroLevel": "L1",
             "Name": "Audit Other Logon/Logoff Events",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Logon/Logoff > Audit Other Logon/Logoff Events"
+            ],
             "Subcategory": "{0CCE921C-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         },
@@ -897,6 +1160,9 @@
             "ID": "WIN-AUD-010",
             "MacroLevel": "L1",
             "Name": "Audit Special Logon",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Logon/Logoff > Audit Special Logon"
+            ],
             "Subcategory": "{0CCE921B-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -904,6 +1170,9 @@
             "ID": "WIN-AUD-011",
             "MacroLevel": "L1",
             "Name": "Audit Removable Storage",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Object Access > Audit Removable Storage"
+            ],
             "Subcategory": "{0CCE9245-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         },
@@ -911,6 +1180,9 @@
             "ID": "WIN-AUD-012",
             "MacroLevel": "L1",
             "Name": "Audit Audit Policy Change",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Policy Change > Audit Audit Policy Change"
+            ],
             "Subcategory": "{0CCE922F-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -918,6 +1190,9 @@
             "ID": "WIN-AUD-013",
             "MacroLevel": "L1",
             "Name": "Audit Authentication Policy Change",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Policy Change > Audit Authentication Policy Change"
+            ],
             "Subcategory": "{0CCE9230-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -925,6 +1200,9 @@
             "ID": "WIN-AUD-014",
             "MacroLevel": "L1",
             "Name": "Audit Sensitive Privilege Use",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Privilege Use > Audit Sensitive Privilege Use"
+            ],
             "Subcategory": "{0CCE9228-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         },
@@ -932,6 +1210,9 @@
             "ID": "WIN-AUD-015",
             "MacroLevel": "L1",
             "Name": "Audit Security State Change",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > System > Audit Security State Change"
+            ],
             "Subcategory": "{0CCE9210-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -939,6 +1220,9 @@
             "ID": "WIN-AUD-016",
             "MacroLevel": "L1",
             "Name": "Audit Security System Extension",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > System > Audit Security System Extension"
+            ],
             "Subcategory": "{0CCE9211-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -946,6 +1230,9 @@
             "ID": "WIN-AUD-017",
             "MacroLevel": "L1",
             "Name": "Audit System Integrity",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > System > Audit System Integrity"
+            ],
             "Subcategory": "{0CCE9212-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         },
@@ -953,6 +1240,9 @@
             "ID": "WIN-AUD-018",
             "MacroLevel": "L1",
             "Name": "Audit PNP Activity",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Detailed Tracking > Audit PNP Activity"
+            ],
             "Subcategory": "{0CCE9248-69AE-11D9-BED3-505054503030}",
             "Setting": "Success"
         },
@@ -960,6 +1250,9 @@
             "ID": "WIN-AUD-019",
             "MacroLevel": "L2",
             "Name": "Audit Other Object Access Events",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Object Access > Audit Other Object Access Events"
+            ],
             "Subcategory": "{0CCE9227-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         },
@@ -967,6 +1260,9 @@
             "ID": "WIN-AUD-020",
             "MacroLevel": "L2",
             "Name": "Audit Detailed File Share",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Object Access > Audit Detailed File Share"
+            ],
             "Subcategory": "{0CCE9244-69AE-11D9-BED3-505054503030}",
             "Setting": "Failure"
         },
@@ -974,6 +1270,9 @@
             "ID": "WIN-AUD-021",
             "MacroLevel": "L2",
             "Name": "Audit MPSSVC Rule-Level Policy Change",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Advanced Audit Policy Configuration > Policy Change > Audit MPSSVC Rule-Level Policy Change"
+            ],
             "Subcategory": "{0CCE9232-69AE-11D9-BED3-505054503030}",
             "Setting": "SuccessAndFailure"
         }
@@ -983,6 +1282,9 @@
             "ID": "WIN-ACC-001",
             "MacroLevel": "L1",
             "Name": "Password history: 24 passwords or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Enforce password history"
+            ],
             "Key": "PasswordHistorySize",
             "Value": 24,
             "Comparison": "AtLeast"
@@ -994,12 +1296,18 @@
             "Key": "MinimumPasswordAge",
             "Value": 1,
             "Comparison": "AtLeast",
-            "Description": "Stops users from cycling through the history to reuse a password."
+            "Description": "Stops users from cycling through the history to reuse a password.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Minimum password age"
+            ]
         },
         {
             "ID": "WIN-ACC-003",
             "MacroLevel": "L1",
             "Name": "Minimum password length: 14 characters or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Minimum password length"
+            ],
             "Key": "MinimumPasswordLength",
             "Value": 14,
             "Comparison": "AtLeast"
@@ -1008,6 +1316,9 @@
             "ID": "WIN-ACC-004",
             "MacroLevel": "L1",
             "Name": "Passwords must meet complexity requirements",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Password must meet complexity requirements"
+            ],
             "Key": "PasswordComplexity",
             "Value": 1
         },
@@ -1015,6 +1326,9 @@
             "ID": "WIN-ACC-005",
             "MacroLevel": "L1",
             "Name": "Do not store passwords with reversible encryption",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Store passwords using reversible encryption"
+            ],
             "Key": "ClearTextPassword",
             "Value": 0
         },
@@ -1027,12 +1341,18 @@
             "Comparison": "Between",
             "Min": 1,
             "Max": 10,
-            "Description": "0 means accounts never lock, which allows unlimited password guessing."
+            "Description": "0 means accounts never lock, which allows unlimited password guessing.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Account lockout threshold"
+            ]
         },
         {
             "ID": "WIN-ACC-007",
             "MacroLevel": "L1",
             "Name": "Account lockout duration: 15 minutes or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Account lockout duration"
+            ],
             "Key": "LockoutDuration",
             "Value": 15,
             "Comparison": "AtLeast"
@@ -1041,6 +1361,9 @@
             "ID": "WIN-ACC-008",
             "MacroLevel": "L1",
             "Name": "Reset the failed-logon counter after 15 minutes or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Reset account lockout counter after"
+            ],
             "Key": "ResetLockoutCount",
             "Value": 15,
             "Comparison": "AtLeast"
@@ -1049,6 +1372,9 @@
             "ID": "WIN-ACC-009",
             "MacroLevel": "L1",
             "Name": "Guest account disabled",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Accounts: Guest account status"
+            ],
             "Key": "EnableGuestAccount",
             "Value": 0
         },
@@ -1056,6 +1382,9 @@
             "ID": "WIN-ACC-010",
             "MacroLevel": "L1",
             "Name": "Do not allow anonymous SID/name translation",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Network access: Allow anonymous SID/Name translation"
+            ],
             "Key": "LSAAnonymousNameLookup",
             "Value": 0
         },
@@ -1064,6 +1393,9 @@
             "MacroLevel": "L2",
             "Name": "Lock out the built-in Administrator too",
             "Caution": "Lets the built-in Administrator account be locked out by failed sign-ins. If that happens while no other administrator can sign in, the machine has no administrator available. Keep it off unless the lockout is required.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Accounts: Allow Administrator account lockout"
+            ],
             "Key": "AllowAdministratorLockout",
             "Value": 1
         }
@@ -1073,6 +1405,9 @@
             "ID": "WIN-URA-001",
             "MacroLevel": "L1",
             "Name": "Access Credential Manager as a trusted caller: nobody",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Access Credential Manager as a trusted caller"
+            ],
             "Right": "SeTrustedCredManAccessPrivilege",
             "Principals": []
         },
@@ -1081,6 +1416,9 @@
             "MacroLevel": "L1",
             "Name": "Act as part of the operating system: nobody",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Act as part of the operating system"
+            ],
             "Right": "SeTcbPrivilege",
             "Principals": []
         },
@@ -1089,6 +1427,9 @@
             "MacroLevel": "L1",
             "Name": "Create a token object: nobody",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Create a token object"
+            ],
             "Right": "SeCreateTokenPrivilege",
             "Principals": []
         },
@@ -1096,6 +1437,9 @@
             "ID": "WIN-URA-004",
             "MacroLevel": "L1",
             "Name": "Create permanent shared objects: nobody",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Create permanent shared objects"
+            ],
             "Right": "SeCreatePermanentPrivilege",
             "Principals": []
         },
@@ -1103,6 +1447,9 @@
             "ID": "WIN-URA-005",
             "MacroLevel": "L1",
             "Name": "Enable accounts to be trusted for delegation: nobody",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Enable computer and user accounts to be trusted for delegation"
+            ],
             "Right": "SeEnableDelegationPrivilege",
             "Principals": []
         },
@@ -1110,6 +1457,9 @@
             "ID": "WIN-URA-006",
             "MacroLevel": "L1",
             "Name": "Modify an object label: nobody",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Modify an object label"
+            ],
             "Right": "SeRelabelPrivilege",
             "Principals": []
         },
@@ -1122,13 +1472,19 @@
             "Principals": [
                 "S-1-5-32-544"
             ],
-            "Description": "Debug rights give full access to any process, including LSASS."
+            "Description": "Debug rights give full access to any process, including LSASS.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Debug programs"
+            ]
         },
         {
             "ID": "WIN-URA-008",
             "MacroLevel": "L1",
             "Name": "Load and unload device drivers: Administrators only",
             "Severity": "High",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Load and unload device drivers"
+            ],
             "Right": "SeLoadDriverPrivilege",
             "Principals": [
                 "S-1-5-32-544"
@@ -1138,6 +1494,9 @@
             "ID": "WIN-URA-009",
             "MacroLevel": "L1",
             "Name": "Manage auditing and security log: Administrators only",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Manage auditing and security log"
+            ],
             "Right": "SeSecurityPrivilege",
             "Principals": [
                 "S-1-5-32-544"
@@ -1147,6 +1506,9 @@
             "ID": "WIN-URA-010",
             "MacroLevel": "L1",
             "Name": "Modify firmware environment values: Administrators only",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Modify firmware environment values"
+            ],
             "Right": "SeSystemEnvironmentPrivilege",
             "Principals": [
                 "S-1-5-32-544"
@@ -1156,6 +1518,9 @@
             "ID": "WIN-URA-011",
             "MacroLevel": "L1",
             "Name": "Profile single process: Administrators only",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Profile single process"
+            ],
             "Right": "SeProfileSingleProcessPrivilege",
             "Principals": [
                 "S-1-5-32-544"
@@ -1165,6 +1530,9 @@
             "ID": "WIN-URA-012",
             "MacroLevel": "L1",
             "Name": "Take ownership of files or other objects: Administrators only",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Take ownership of files or other objects"
+            ],
             "Right": "SeTakeOwnershipPrivilege",
             "Principals": [
                 "S-1-5-32-544"
@@ -1178,12 +1546,18 @@
             "Principals": [
                 "S-1-5-32-544"
             ],
-            "Description": "Removes Backup Operators, which can read any file."
+            "Description": "Removes Backup Operators, which can read any file.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Back up files and directories"
+            ]
         },
         {
             "ID": "WIN-URA-014",
             "MacroLevel": "L1",
             "Name": "Restore files and directories: Administrators only",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Restore files and directories"
+            ],
             "Right": "SeRestorePrivilege",
             "Principals": [
                 "S-1-5-32-544"
@@ -1193,6 +1567,9 @@
             "ID": "WIN-URA-015",
             "MacroLevel": "L1",
             "Name": "Force shutdown from a remote system: Administrators only",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Force shutdown from a remote system"
+            ],
             "Right": "SeRemoteShutdownPrivilege",
             "Principals": [
                 "S-1-5-32-544"
@@ -1202,6 +1579,9 @@
             "ID": "WIN-URA-016",
             "MacroLevel": "L1",
             "Name": "Create a pagefile: Administrators only",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Create a pagefile"
+            ],
             "Right": "SeCreatePagefilePrivilege",
             "Principals": [
                 "S-1-5-32-544"
@@ -1212,6 +1592,9 @@
             "MacroLevel": "L1",
             "Name": "Allow log on through Remote Desktop: Administrators and Remote Desktop Users",
             "Caution": "Replaces the list: other accounts and groups lose Remote Desktop sign-in.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Allow log on through Remote Desktop Services"
+            ],
             "Right": "SeRemoteInteractiveLogonRight",
             "Principals": [
                 "S-1-5-32-544",
@@ -1227,12 +1610,18 @@
                 "S-1-5-32-544",
                 "S-1-5-32-545"
             ],
-            "Description": "Removes Guest and Backup Operators."
+            "Description": "Removes Guest and Backup Operators.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Allow log on locally"
+            ]
         },
         {
             "ID": "WIN-URA-019",
             "MacroLevel": "L1",
             "Name": "Shut down the system: Administrators and Users",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Shut down the system"
+            ],
             "Right": "SeShutdownPrivilege",
             "Principals": [
                 "S-1-5-32-544",
@@ -1243,6 +1632,9 @@
             "ID": "WIN-URA-020",
             "MacroLevel": "L1",
             "Name": "Deny access from the network: Guests",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Deny access to this computer from the network"
+            ],
             "Right": "SeDenyNetworkLogonRight",
             "Principals": [
                 "S-1-5-32-546"
@@ -1253,6 +1645,9 @@
             "ID": "WIN-URA-021",
             "MacroLevel": "L1",
             "Name": "Deny log on as a batch job: Guests",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Deny log on as a batch job"
+            ],
             "Right": "SeDenyBatchLogonRight",
             "Principals": [
                 "S-1-5-32-546"
@@ -1263,6 +1658,9 @@
             "ID": "WIN-URA-022",
             "MacroLevel": "L1",
             "Name": "Deny log on as a service: Guests",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Deny log on as a service"
+            ],
             "Right": "SeDenyServiceLogonRight",
             "Principals": [
                 "S-1-5-32-546"
@@ -1273,6 +1671,9 @@
             "ID": "WIN-URA-023",
             "MacroLevel": "L1",
             "Name": "Deny log on locally: Guests",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Deny log on locally"
+            ],
             "Right": "SeDenyInteractiveLogonRight",
             "Principals": [
                 "S-1-5-32-546"
@@ -1283,6 +1684,9 @@
             "ID": "WIN-URA-024",
             "MacroLevel": "L1",
             "Name": "Deny log on through Remote Desktop: Guests",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Deny log on through Remote Desktop Services"
+            ],
             "Right": "SeDenyRemoteInteractiveLogonRight",
             "Principals": [
                 "S-1-5-32-546"
@@ -1299,13 +1703,19 @@
             ],
             "Comparison": "Includes",
             "Description": "Blocks lateral movement with local accounts. Remote administration must use domain accounts.",
-            "Caution": "Denies network sign-in to local accounts. Administrators who use a local account for remote administration (PsExec, administrative shares, WinRM) lose that access."
+            "Caution": "Denies network sign-in to local accounts. Administrators who use a local account for remote administration (PsExec, administrative shares, WinRM) lose that access.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Deny access to this computer from the network (local accounts)"
+            ]
         },
         {
             "ID": "WIN-URA-026",
             "MacroLevel": "L2",
             "Name": "Deny log on through Remote Desktop: local accounts",
             "Caution": "Denies Remote Desktop sign-in to local accounts.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Deny log on through Remote Desktop Services (local accounts)"
+            ],
             "Right": "SeDenyRemoteInteractiveLogonRight",
             "Principals": [
                 "S-1-5-113"
@@ -1322,7 +1732,10 @@
                 "S-1-5-32-555"
             ],
             "Description": "Other users can no longer open shares on this computer.",
-            "Caution": "Replaces the list: only Administrators and Remote Desktop Users keep network sign-in, so other users lose access to shares and network services. Review before enforcing at L2."
+            "Caution": "Replaces the list: only Administrators and Remote Desktop Users keep network sign-in, so other users lose access to shares and network services. Review before enforcing at L2.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Access this computer from the network"
+            ]
         },
         {
             "ID": "WIN-URA-028",
@@ -1335,12 +1748,18 @@
                 "S-1-5-20",
                 "S-1-5-6"
             ],
-            "Description": "IIS and other servers add their own accounts; review before enforcing."
+            "Description": "IIS and other servers add their own accounts; review before enforcing.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Impersonate a client after authentication"
+            ]
         },
         {
             "ID": "WIN-URA-029",
             "MacroLevel": "L2",
             "Name": "Create global objects: Administrators and service accounts",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Create global objects"
+            ],
             "Right": "SeCreateGlobalPrivilege",
             "Principals": [
                 "S-1-5-32-544",
@@ -1355,7 +1774,10 @@
             "Name": "Lock pages in memory: nobody",
             "Right": "SeLockMemoryPrivilege",
             "Principals": [],
-            "Description": "SQL Server and some databases use this right; review before enforcing."
+            "Description": "SQL Server and some databases use this right; review before enforcing.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Lock pages in memory"
+            ]
         },
         {
             "ID": "WIN-URA-031",
@@ -1365,12 +1787,18 @@
             "Principals": [
                 "S-1-5-32-544"
             ],
-            "Description": "SQL Server uses this right for instant file initialization."
+            "Description": "SQL Server uses this right for instant file initialization.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Perform volume maintenance tasks"
+            ]
         },
         {
             "ID": "WIN-URA-032",
             "MacroLevel": "L2",
             "Name": "Increase scheduling priority: Administrators and Window Manager",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: User Rights Assignment: Increase scheduling priority"
+            ],
             "Right": "SeIncreaseBasePriorityPrivilege",
             "Principals": [
                 "S-1-5-32-544",
@@ -1385,6 +1813,9 @@
             "Name": "Firewall Domain: Enabled = True",
             "Severity": "High",
             "Caution": "Turning the firewall on blocks inbound connections that no rule allows. Enable the rules for WinRM, SMB or Remote Desktop first, or remote administration stops.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Domain Profile: Firewall state: On"
+            ],
             "Profile": "Domain",
             "Setting": "Enabled",
             "Value": "True"
@@ -1393,6 +1824,9 @@
             "ID": "WIN-FW-002",
             "MacroLevel": "L1",
             "Name": "Firewall Domain: DefaultInboundAction = Block",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Domain Profile: Inbound connections: Block (default)"
+            ],
             "Profile": "Domain",
             "Setting": "DefaultInboundAction",
             "Value": "Block"
@@ -1401,6 +1835,9 @@
             "ID": "WIN-FW-003",
             "MacroLevel": "L1",
             "Name": "Firewall Domain: DefaultOutboundAction = Allow",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Domain Profile: Outbound connections: Allow (default)"
+            ],
             "Profile": "Domain",
             "Setting": "DefaultOutboundAction",
             "Value": "Allow"
@@ -1409,6 +1846,9 @@
             "ID": "WIN-FW-004",
             "MacroLevel": "L2",
             "Name": "Firewall Domain: LogBlocked = True",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Domain Profile: Logging: Log dropped packets: Yes"
+            ],
             "Profile": "Domain",
             "Setting": "LogBlocked",
             "Value": "True"
@@ -1417,6 +1857,9 @@
             "ID": "WIN-FW-005",
             "MacroLevel": "L2",
             "Name": "Firewall Domain: LogMaxSizeKilobytes 16384 or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Domain Profile: Logging: Size limit (KB): 16384 or more"
+            ],
             "Profile": "Domain",
             "Setting": "LogMaxSizeKilobytes",
             "Value": 16384,
@@ -1428,6 +1871,9 @@
             "Name": "Firewall Private: Enabled = True",
             "Severity": "High",
             "Caution": "Turning the firewall on blocks inbound connections that no rule allows. Enable the rules for WinRM, SMB or Remote Desktop first, or remote administration stops.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Private Profile: Firewall state: On"
+            ],
             "Profile": "Private",
             "Setting": "Enabled",
             "Value": "True"
@@ -1436,6 +1882,9 @@
             "ID": "WIN-FW-007",
             "MacroLevel": "L1",
             "Name": "Firewall Private: DefaultInboundAction = Block",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Private Profile: Inbound connections: Block (default)"
+            ],
             "Profile": "Private",
             "Setting": "DefaultInboundAction",
             "Value": "Block"
@@ -1444,6 +1893,9 @@
             "ID": "WIN-FW-008",
             "MacroLevel": "L1",
             "Name": "Firewall Private: DefaultOutboundAction = Allow",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Private Profile: Outbound connections: Allow (default)"
+            ],
             "Profile": "Private",
             "Setting": "DefaultOutboundAction",
             "Value": "Allow"
@@ -1452,6 +1904,9 @@
             "ID": "WIN-FW-009",
             "MacroLevel": "L2",
             "Name": "Firewall Private: LogBlocked = True",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Private Profile: Logging: Log dropped packets: Yes"
+            ],
             "Profile": "Private",
             "Setting": "LogBlocked",
             "Value": "True"
@@ -1460,6 +1915,9 @@
             "ID": "WIN-FW-010",
             "MacroLevel": "L2",
             "Name": "Firewall Private: LogMaxSizeKilobytes 16384 or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Private Profile: Logging: Size limit (KB): 16384 or more"
+            ],
             "Profile": "Private",
             "Setting": "LogMaxSizeKilobytes",
             "Value": 16384,
@@ -1471,6 +1929,9 @@
             "Name": "Firewall Public: Enabled = True",
             "Severity": "High",
             "Caution": "Turning the firewall on blocks inbound connections that no rule allows. Enable the rules for WinRM, SMB or Remote Desktop first, or remote administration stops.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Public Profile: Firewall state: On"
+            ],
             "Profile": "Public",
             "Setting": "Enabled",
             "Value": "True"
@@ -1479,6 +1940,9 @@
             "ID": "WIN-FW-012",
             "MacroLevel": "L1",
             "Name": "Firewall Public: DefaultInboundAction = Block",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Public Profile: Inbound connections: Block (default)"
+            ],
             "Profile": "Public",
             "Setting": "DefaultInboundAction",
             "Value": "Block"
@@ -1487,6 +1951,9 @@
             "ID": "WIN-FW-013",
             "MacroLevel": "L1",
             "Name": "Firewall Public: DefaultOutboundAction = Allow",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Public Profile: Outbound connections: Allow (default)"
+            ],
             "Profile": "Public",
             "Setting": "DefaultOutboundAction",
             "Value": "Allow"
@@ -1495,6 +1962,9 @@
             "ID": "WIN-FW-014",
             "MacroLevel": "L2",
             "Name": "Firewall Public: LogBlocked = True",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Public Profile: Logging: Log dropped packets: Yes"
+            ],
             "Profile": "Public",
             "Setting": "LogBlocked",
             "Value": "True"
@@ -1503,6 +1973,9 @@
             "ID": "WIN-FW-015",
             "MacroLevel": "L2",
             "Name": "Firewall Public: LogMaxSizeKilobytes 16384 or more",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Windows Defender Firewall with Advanced Security: Public Profile: Logging: Size limit (KB): 16384 or more"
+            ],
             "Profile": "Public",
             "Setting": "LogMaxSizeKilobytes",
             "Value": 16384,
@@ -1517,7 +1990,10 @@
             "State": "Stopped",
             "StartupType": "Disabled",
             "Description": "Remote Registry: lets other computers read and change this registry.",
-            "Caution": "Other machines can no longer read or edit this machine's registry (remote Registry Editor, some management tools)."
+            "Caution": "Other machines can no longer read or edit this machine's registry (remote Registry Editor, some management tools).",
+            "References": [
+                "Windows service RemoteRegistry: startup type Disabled and stopped; see Meta.References"
+            ]
         },
         {
             "ID": "WIN-SVC-002",
@@ -1525,7 +2001,10 @@
             "Name": "SSDPSRV",
             "State": "Stopped",
             "StartupType": "Disabled",
-            "Description": "SSDP Discovery: UPnP device discovery on the local network."
+            "Description": "SSDP Discovery: UPnP device discovery on the local network.",
+            "References": [
+                "Windows service SSDPSRV (SSDP Discovery): startup type Disabled and stopped; see Meta.References"
+            ]
         },
         {
             "ID": "WIN-SVC-003",
@@ -1533,7 +2012,10 @@
             "Name": "upnphost",
             "State": "Stopped",
             "StartupType": "Disabled",
-            "Description": "UPnP Device Host: lets this computer act as a UPnP device."
+            "Description": "UPnP Device Host: lets this computer act as a UPnP device.",
+            "References": [
+                "Windows service upnphost (UPnP Device Host): startup type Disabled and stopped; see Meta.References"
+            ]
         },
         {
             "ID": "WIN-SVC-004",
@@ -1541,7 +2023,10 @@
             "Name": "SharedAccess",
             "State": "Stopped",
             "StartupType": "Disabled",
-            "Description": "Internet Connection Sharing: turns this computer into a router."
+            "Description": "Internet Connection Sharing: turns this computer into a router.",
+            "References": [
+                "Windows service SharedAccess (Internet Connection Sharing): startup type Disabled and stopped; see Meta.References"
+            ]
         },
         {
             "ID": "WIN-SVC-005",
@@ -1549,7 +2034,10 @@
             "Name": "Spooler",
             "State": "Stopped",
             "StartupType": "Disabled",
-            "Description": "Print Spooler: only on machines that never print (PrintNightmare attack surface)."
+            "Description": "Print Spooler: only on machines that never print (PrintNightmare attack surface).",
+            "References": [
+                "Windows service Spooler (Print Spooler): startup type Disabled and stopped on machines without printing; see Meta.References"
+            ]
         },
         {
             "ID": "WIN-SVC-006",
@@ -1557,7 +2045,10 @@
             "Name": "WebClient",
             "State": "Stopped",
             "StartupType": "Disabled",
-            "Description": "WebDAV client: used in NTLM relay attacks; breaks WebDAV mapped drives."
+            "Description": "WebDAV client: used in NTLM relay attacks; breaks WebDAV mapped drives.",
+            "References": [
+                "Windows service WebClient: startup type Disabled and stopped; see Meta.References"
+            ]
         }
     ],
     "CheckRules": [
@@ -1567,6 +2058,9 @@
             "Name": "Credential Guard is running",
             "Severity": "High",
             "Description": "Credential Guard keeps the secrets of the LSA in an isolated environment, so tools that read the memory of lsass get nothing useful. Windows 11 22H2 and later turn it on by default on hardware that supports it, unless it was turned off.",
+            "References": [
+                "Microsoft Security Baseline, Windows 11: Turn On Virtualization Based Security: Credential Guard Configuration"
+            ],
             "Fact": "CredentialGuardRunning",
             "Expected": true,
             "Action": "Turn on Credential Guard (Group Policy: Device Guard > Turn On Virtualization Based Security), then restart",

@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-29
+
+### Added
+- `Get-ThemisBaseline -MacroLevel L1` (L1 to L5): the rules of the Windows workstation baseline up to that level, one object per rule with its ID, section, name, level, severity and source. The selection is the one of `Invoke-ThemisPolicy -MacroLevel`.
+- Every rule of the baseline names its source in `References`; the stability test fails for a rule without one.
+- `DeviceInstallRules` Enforce: writes the restriction through the registry provider when every present device is covered, and records how to undo it; otherwise it writes nothing and reports Manual. An optional `PolicyPath` names where to write (for tests).
+- `DeviceInstallRules` (audit only): the Windows device installation restriction. A present device that the list would not cover is reported; Enforce reports Manual and changes nothing until the device list is approved. The setup classes it always allows are a fixed list.
+- `Restore-ThemisBackup -RuleId <id>`: puts back only the named rules of a backup; the others keep the values Enforce set.
+- `Invoke-ThemisRule -Dependencies`: a rule can depend on a rule outside the call. Its definition is given by ID; it is read now, in audit mode, and its state is used (instead of making the dependent rule Skipped).
+- AppLocker: a rule that enables Exe reports a warning in its reason when no Appx (packaged apps) collection is configured. Themis never writes the Appx collection.
+- `Export-ThemisReport -GroupBy <property>`: the HTML report sorts the rows by that property and puts a header row before each group with its count of compliant rules (for a level or a category you added to the results).
+
+### Changed
+- `Meta.SchemaVersion` (1): the policy format a file follows. A newer file is refused by this version.
+- **Breaking:** Windows PowerShell 5.1 is no longer supported. The module targets PowerShell 7 (`PowerShellVersion` 7.0, `CompatiblePSEditions` Core); the CI runs only PowerShell 7. The version number is for the maintainer to decide.
+- **Stable rules** are in `Tests/Data/baseline-rules.json` (it was `baseline-ids.json`). It keeps each rule's MacroLevel and its values, not only its ID and level: a change to a value fails the stability test until the list is updated in the same commit. The fields `Name`, `Description`, `Caution` and `References` are not part of it.
+- **`WIN-NET-007`** (SMB failed-logon delay) reads and writes `HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer\EnableAuthRateLimiter`, where the Policy CSP `LanmanServer/EnableAuthRateLimiter` documents the policy (1 is the default; Windows 11 24H2 and later). It checked `HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters`, which the documentation gives only for the delay: a policy that disables the limiter was not seen. The value is still 1.
+- **References checked** against Microsoft Learn and the CIS benchmark: `WIN-DEF-008` (value 2 kept: Advanced membership, CIS 1.5.3), `WIN-DEF-009` (value 1 kept: the Policy CSP default, send safe samples), `WIN-CRED-012` (value 1 kept: the recommended settings of Microsoft Learn) and `WIN-MAL-007` (value 0 kept: no Microsoft or CIS item was found, so it is a hardening choice). The other rules still name their setting in the Microsoft Security Baseline; those names were not checked one by one.
+- Every `.ps1` and `.psm1` file starts with a UTF-8 byte order mark, so Windows PowerShell 5.1 reads accented text correctly.
+- Internal: the long functions of the engine and of the providers are split into named steps. No result changes.
+- README: Enforce rule by rule (what Enforce does with each status), the `Manual` status, the facts added in 2.1, the service signature cache, the report options, and the exports of 2.1 that were not documented (`Get-ThemisProvider`, `Get-ThemisServiceProgram`, `Export-ThemisSignatureCache`, `Import-ThemisSignatureCache`).
+
+## [2.1.1] - 2026-11-28
+
+### Fixed
+- `BitLockerSystemDrive` comes from `Get-BitLockerVolume` whenever the session is elevated. An elevated session of another account (UAC with the credentials of an administrator account) got a shell value that said off for a drive that is on, and the fact was `false`.
+
 ## [2.1.0] - 2026-11-26
 
 ### Added

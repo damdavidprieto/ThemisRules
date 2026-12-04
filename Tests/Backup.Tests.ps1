@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
 
     function New-TestPolicy([string]$Path, [hashtable]$Content) {
@@ -68,7 +68,7 @@ Describe 'AuditPolicy Exact (used by backups)' {
     }
 }
 
-Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows) {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisBackup' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisBackup' -Name 'Existing' -Value 7 -PropertyType DWord | Out-Null
@@ -124,7 +124,7 @@ Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows -and $PSVersi
     }
 }
 
-Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
+Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows) {
     It 'audits the backup and changes nothing' {
         New-Item -Path 'TestRegistry:\ThemisRestoreWhatIf' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisRestoreWhatIf' -Name 'V' -Value 2 -PropertyType DWord | Out-Null
@@ -135,5 +135,43 @@ Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows -and $PSVersionTa
         $results = Restore-ThemisBackup -Path $backup -WhatIf
         $results.Status | Should -Be 'Non-Compliant'
         (Get-ItemProperty 'TestRegistry:\ThemisRestoreWhatIf').V | Should -Be 2
+    }
+}
+
+Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows) {
+    It 'restores only the named rules and leaves the others as Enforce set them' {
+        Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
+        $key = 'TestRegistry:\ThemisRestoreOne'
+        Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
+        New-Item -Path $key -Force | Out-Null
+        New-ItemProperty -Path $key -Name 'A' -Value 0 -PropertyType DWord | Out-Null
+        New-ItemProperty -Path $key -Name 'B' -Value 0 -PropertyType DWord | Out-Null
+        $policy = Join-Path $TestDrive 'one.json'
+        $content = @{ Meta = @{ Name = 'one'; Version = '1.0.0' }; RegistryRules = @(
+            @{ ID = 'R1'; Name = 'a'; Path = $key; ValueName = 'A'; Value = 1; Type = 'DWord' },
+            @{ ID = 'R2'; Name = 'b'; Path = $key; ValueName = 'B'; Value = 1; Type = 'DWord' }) }
+        $content | ConvertTo-Json -Depth 8 | Set-Content -Path $policy
+        $run = Invoke-ThemisPolicy -PolicyPath $policy -Mode Enforce -Confirm:$false -BackupPath (Join-Path $TestDrive 'backups')
+        $backup = @($run | Where-Object Backup)[0].Backup
+        Restore-ThemisBackup -Path $backup -RuleId 'R1' -Confirm:$false | Out-Null
+        (Get-ItemProperty -Path $key).A | Should -Be 0
+        (Get-ItemProperty -Path $key).B | Should -Be 1
+        Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
+    }
+}
+
+Describe 'Undo of a DeviceInstallRules Enforce' -Skip:(-not $IsWindows) {
+    It 'restores the registry values that the device restriction changed' {
+        Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
+        Mock -ModuleName ThemisRules Get-ThemisPresentDevice { @([pscustomobject]@{ InstanceId = 'PCI\1'; FriendlyName = 'nic'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('PCI\VEN_8086&DEV_1') }) }
+        $key = 'TestRegistry:\ThemisUndoDevice'
+        Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
+        $policy = Join-Path $TestDrive 'device.json'
+        @{ Meta = @{ Name = 'undo'; Version = '1.0.0' }; DeviceInstallRules = @(@{ ID = 'DEV-U'; Name = 'devices'; AllowDeviceIds = @('PCI\VEN_8086'); PolicyPath = $key }) } | ConvertTo-Json -Depth 8 | Set-Content -Path $policy
+        $run = @(Invoke-ThemisPolicy -PolicyPath $policy -Mode Enforce -Confirm:$false -BackupPath (Join-Path $TestDrive 'backups'))
+        (Get-ItemProperty -Path $key).AllowDeviceIDs | Should -Be 1
+        Restore-ThemisBackup -Path $run[0].Backup -Confirm:$false | Out-Null
+        (Get-ItemProperty -Path $key -ErrorAction SilentlyContinue).AllowDeviceIDs | Should -BeNullOrEmpty
+        Remove-Item -Path $key -Recurse -ErrorAction SilentlyContinue
     }
 }

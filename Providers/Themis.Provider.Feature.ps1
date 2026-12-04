@@ -1,4 +1,4 @@
-# ThemisRules Feature provider: Windows optional features (Get-WindowsOptionalFeature).
+﻿# ThemisRules Feature provider: Windows optional features (Get-WindowsOptionalFeature).
 #
 #   Feature   Feature name, for example SMB1Protocol or MicrosoftWindowsPowerShellV2Root.
 #   State     Disabled or Enabled.
@@ -38,15 +38,9 @@ function Set-ThemisOptionalFeature {
 function Invoke-ThemisFeatureRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $name = "$($Rule.Feature)"
     if ($name -notmatch '^[A-Za-z0-9._-]+$') {

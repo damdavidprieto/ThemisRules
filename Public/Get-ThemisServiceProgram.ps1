@@ -1,4 +1,4 @@
-function Get-ThemisServiceProgram {
+﻿function Get-ThemisServiceProgram {
     <#
     .SYNOPSIS
         Returns the program a service command line runs.

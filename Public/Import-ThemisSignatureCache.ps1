@@ -1,4 +1,4 @@
-function Import-ThemisSignatureCache {
+﻿function Import-ThemisSignatureCache {
     <#
     .SYNOPSIS
         Reads signatures saved by Export-ThemisSignatureCache, so they are not checked again.

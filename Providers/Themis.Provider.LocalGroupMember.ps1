@@ -1,4 +1,4 @@
-# ThemisRules LocalGroupMember provider: direct membership of an account in a local group.
+﻿# ThemisRules LocalGroupMember provider: direct membership of an account in a local group.
 #
 #   Group    SID of the local group, for example S-1-5-32-573 (Event Log Readers). SIDs keep rules
 #            independent of the Windows display language, where group names are translated.
@@ -70,15 +70,9 @@ function Set-ThemisLocalGroupMember {
 function Invoke-ThemisLocalGroupMemberRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $sidPattern = '^S-1-\d+(-\d+)+$'
     $group = "$($Rule.Group)"
@@ -146,8 +140,7 @@ function Invoke-ThemisLocalGroupMemberRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

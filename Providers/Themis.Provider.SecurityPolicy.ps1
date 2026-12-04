@@ -1,4 +1,4 @@
-# ThemisRules SecurityPolicy provider: password, account lockout and other [System Access]
+﻿# ThemisRules SecurityPolicy provider: password, account lockout and other [System Access]
 # settings of the local security policy (secedit).
 #
 # Only the keys below are accepted and values must be whole numbers, so a policy cannot write
@@ -15,15 +15,9 @@ $script:ThemisSecurityPolicyKeys = @(
 function Invoke-ThemisSecurityPolicyRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $key = "$($Rule.Key)"
     if ($key -notin $script:ThemisSecurityPolicyKeys) {
@@ -79,8 +73,7 @@ function Invoke-ThemisSecurityPolicyRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
 
     return $result

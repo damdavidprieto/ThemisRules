@@ -11,6 +11,11 @@
                 "Version"
             ],
             "properties": {
+                "SchemaVersion": {
+                    "type": "integer",
+                    "const": 1,
+                    "description": "The policy format this file follows. Only 1 exists; a newer file is refused by this version of ThemisRules."
+                },
                 "Name": {
                     "type": "string"
                 },
@@ -271,6 +276,30 @@
                         "type": "string",
                         "description": "What the rule can break when it is enforced: remote administration, network access, sign-in. Tools show it next to the result."
                     }
+                }
+            }
+        },
+        "DeviceInstallRules": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "ID",
+                    "Name",
+                    "AllowDeviceIds"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "ID": { "type": "string" },
+                    "Name": { "type": "string" },
+                    "MacroLevel": { "type": "string", "enum": [ "L1", "L2", "L3", "L4", "L5" ] },
+                    "Description": { "type": "string" },
+                    "Severity": { "type": "string", "enum": [ "Low", "Medium", "High", "Critical" ] },
+                    "References": { "type": "array", "items": { "type": "string" } },
+                    "Caution": { "type": "string" },
+                    "AllowDeviceIds": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                    "DenyUnspecified": { "type": "boolean" },
+                    "PolicyPath": { "type": "string" }
                 }
             }
         },

@@ -1,4 +1,4 @@
-<#
+﻿<#
     Quality checks shared by HermesConsoleUI, ArgosCCF and ThemisRules, modeled on the QA tests
     of the Sampler module template: every exported command is documented, the code passes
     PSScriptAnalyzer with the repository settings, the changelog follows Keep a Changelog and
@@ -116,10 +116,9 @@ Describe 'Manifest' {
         $manifest.PrivateData.PSData.Tags | Should -Not -BeNullOrEmpty
     }
 
-    It 'supports Windows PowerShell 5.1 and PowerShell 7' {
-        [version]$manifest.PowerShellVersion | Should -Be ([version]'5.1')
-        $manifest.CompatiblePSEditions | Should -Contain 'Desktop'
-        $manifest.CompatiblePSEditions | Should -Contain 'Core'
+    It 'supports PowerShell 7 only' {
+        [version]$manifest.PowerShellVersion | Should -Be ([version]'7.0')
+        $manifest.CompatiblePSEditions | Should -Be @('Core')
     }
 
     It 'lists exports explicitly, without wildcards' {

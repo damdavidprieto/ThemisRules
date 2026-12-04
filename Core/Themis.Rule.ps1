@@ -1,4 +1,4 @@
-# ThemisRules: evaluation of a single rule, shared by Invoke-ThemisPolicy and Invoke-ThemisRule.
+﻿# ThemisRules: evaluation of a single rule, shared by Invoke-ThemisPolicy and Invoke-ThemisRule.
 #
 # Besides the provider itself, a rule can carry:
 #   AppliesIf  conditions on facts about the machine, given by the caller with -Facts. When one is not
@@ -144,7 +144,8 @@ function Invoke-ThemisRuleCore {
         [Parameter(Mandatory = $true)]$Rule,
         [ValidateSet('Audit', 'Enforce')][string]$Mode = 'Audit',
         $Facts,
-        [hashtable]$Prior = @{}
+        [hashtable]$Prior = @{},
+        [hashtable]$Dependencies = @{}
     )
 
     $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null; Data = $null; Previous = @(); Condition = $null; Restorable = $null; RequiresRestart = $null; Verified = $null }
@@ -156,6 +157,13 @@ function Invoke-ThemisRuleCore {
     }
 
     foreach ($dependency in @($Rule.DependsOn | Where-Object { $_ })) {
+        # Not evaluated in this call: when the caller gave its definition, its state is read now, in audit mode, so nothing is changed.
+        if (-not $Prior.ContainsKey("$dependency") -and $Dependencies.ContainsKey("$dependency")) {
+            $others = @{}
+            foreach ($k in $Dependencies.Keys) { if ("$k" -ne "$dependency") { $others[$k] = $Dependencies[$k] } }
+            $external = $Dependencies["$dependency"]
+            $Prior["$dependency"] = Invoke-ThemisRuleCore -Type "$($external.Type)" -Rule ([pscustomobject]$external.Rule) -Mode 'Audit' -Facts $Facts -Prior $Prior -Dependencies $others
+        }
         $dep = $Prior["$dependency"]
         $problem = $null
         if (-not $dep) { $problem = 'was not evaluated before it' }

@@ -1,12 +1,13 @@
-BeforeAll {
+﻿BeforeAll {
     $manifestPath = Join-Path $PSScriptRoot '../ThemisRules.psd1'
     $manifest = Import-PowerShellDataFile -Path $manifestPath
     $module = Import-Module $manifestPath -Force -PassThru
 }
 
 Describe 'ThemisRules manifest' {
-    It 'targets Windows PowerShell 5.1 or later' {
-        [version]$manifest.PowerShellVersion | Should -BeGreaterOrEqual ([version]'5.1')
+    It 'targets PowerShell 7 only' {
+        [version]$manifest.PowerShellVersion | Should -Be ([version]'7.0')
+        $manifest.CompatiblePSEditions | Should -Be @('Core')
     }
 
     It 'exports every function listed in the manifest, and nothing else' {
@@ -31,7 +32,7 @@ Describe 'ThemisRules manifest' {
     }
 
     It 'registers every provider' {
-        (Get-ThemisProvider).Type | Should -Be @('AppLocker', 'AuditPolicy', 'Check', 'DefenderPreference', 'DnsOverHttps', 'EventLog', 'Feature', 'FileSignature', 'FirewallProfile', 'FirewallRule', 'LocalGroupMember', 'Process', 'Registry', 'RootCertificate', 'ScheduledTask', 'SecureFolder', 'SecurityPolicy', 'Service', 'UserRights')
+        (Get-ThemisProvider).Type | Should -Be @('AppLocker', 'AuditPolicy', 'Check', 'DefenderPreference', 'DeviceInstall', 'DnsOverHttps', 'EventLog', 'Feature', 'FileSignature', 'FirewallProfile', 'FirewallRule', 'LocalGroupMember', 'Process', 'Registry', 'RootCertificate', 'ScheduledTask', 'SecureFolder', 'SecurityPolicy', 'Service', 'UserRights')
     }
 
     It 'no longer has the old name Get-ThemisProviders (removed in 2.0.0)' {

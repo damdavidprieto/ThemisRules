@@ -1,4 +1,4 @@
-# ThemisRules SecureFolder provider: a folder that exists with exactly the given permissions.
+﻿# ThemisRules SecureFolder provider: a folder that exists with exactly the given permissions.
 #
 #   Path     Absolute path of the folder.
 #   Sddl     Its permissions (DACL) in SDDL, for example 'D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)'. They
@@ -47,24 +47,17 @@ function Set-ThemisFolderDacl {
     $security = New-Object System.Security.AccessControl.DirectorySecurity
     $security.SetSecurityDescriptorSddlForm($Sddl, 'Access')
     $directory = Get-Item -LiteralPath $Path -ErrorAction Stop
-    if ($directory.PSObject.Methods['SetAccessControl']) { $directory.SetAccessControl($security) }               # Windows PowerShell 5.1
-    else { [System.IO.FileSystemAclExtensions]::SetAccessControl([System.IO.DirectoryInfo]$directory, $security) } # PowerShell 7
+    [System.IO.FileSystemAclExtensions]::SetAccessControl([System.IO.DirectoryInfo]$directory, $security)
 }
 
 function Invoke-ThemisSecureFolderRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $path = "$($Rule.Path)"
-    if (-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) {
+    if (-not $IsWindows) {
         $result.Status = 'Error'
         $result.Reason = 'SecureFolder rules use Windows permissions (SDDL) and only run on Windows.'
         return $result

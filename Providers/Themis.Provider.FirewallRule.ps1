@@ -1,4 +1,4 @@
-# ThemisRules FirewallRule provider: one Windows Firewall rule for a program, owned by ThemisRules.
+﻿# ThemisRules FirewallRule provider: one Windows Firewall rule for a program, owned by ThemisRules.
 #
 #   DisplayName  Name of the rule. Themis only touches rules in its own group (ThemisRules), so a rule of
 #                Windows or of another program with the same name is never changed or removed.
@@ -49,15 +49,9 @@ function Set-ThemisFirewallRule {
 function Invoke-ThemisFirewallRuleRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
     $name = "$($Rule.DisplayName)"
     $ensure = if ($Rule.Ensure) { "$($Rule.Ensure)" } else { 'Present' }
     $direction = if ($Rule.Direction) { "$($Rule.Direction)" } else { 'Outbound' }
@@ -108,8 +102,7 @@ function Invoke-ThemisFirewallRuleRule {
         $result.Reason = if ($ensure -eq 'Present') { "Firewall rule '$name' now does $action $direction for $program." } else { "Firewall rule '$name' removed." }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
     return $result
 }

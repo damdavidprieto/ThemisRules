@@ -1,24 +1,13 @@
-# Themis Process Provider
+﻿# Themis Process Provider
 # Handles 'Process' type rules.
 # Audits if a process is running. Enforce = Stop-Process.
 
 function Invoke-ThemisProcessRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{
-        Status      = "Unknown"
-        IsCompliant = $false
-        Reason      = ""
-        Actual      = $null
-    }
+    $result = New-ThemisProviderResult
 
     # Get-Process and Stop-Process treat the name as a wildcard pattern: a rule named "*"
     # would match, and in Enforce mode stop, every process. Only exact names are allowed.
@@ -81,8 +70,7 @@ function Invoke-ThemisProcessRule {
 
     }
     catch {
-        $result.Status = "Error"
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
 
     return $result

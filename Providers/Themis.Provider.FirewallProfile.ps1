@@ -1,4 +1,4 @@
-# ThemisRules FirewallProfile provider: settings of the Domain, Private and Public Windows
+﻿# ThemisRules FirewallProfile provider: settings of the Domain, Private and Public Windows
 # Firewall profiles.
 #
 # Audit reads the effective settings (local settings merged with Group Policy). Enforce changes
@@ -21,15 +21,9 @@ $script:ThemisFirewallSettings = @{
 function Invoke-ThemisFirewallProfileRule {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [PSCustomObject]$Rule,
+    param([Parameter(Mandatory = $true)][PSCustomObject]$Rule, [Parameter(Mandatory = $true)][string]$Mode)
 
-        [Parameter(Mandatory = $true)]
-        [string]$Mode
-    )
-
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null }
+    $result = New-ThemisProviderResult
 
     $profileName = "$($Rule.Profile)"
     $setting = "$($Rule.Setting)"
@@ -102,8 +96,7 @@ function Invoke-ThemisFirewallProfileRule {
         }
     }
     catch {
-        $result.Status = 'Error'
-        $result.Reason = "Provider Error: $_"
+        Set-ThemisProviderStatus -Result $result -Status 'Error' -Reason "Provider Error: $_"
     }
 
     return $result

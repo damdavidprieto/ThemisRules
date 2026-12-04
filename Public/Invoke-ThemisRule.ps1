@@ -1,4 +1,4 @@
-function Invoke-ThemisRule {
+﻿function Invoke-ThemisRule {
     <#
     .SYNOPSIS
         Checks one rule against this machine and, in Enforce mode, applies it. For tools that keep
@@ -41,6 +41,10 @@ function Invoke-ThemisRule {
 
     .PARAMETER Prior
         Results of rules evaluated earlier, by ID, for DependsOn.
+    .PARAMETER Dependencies
+        Definitions of rules that DependsOn names but that are not in this call: ID to @{ Type = 'Registry'; Rule = @{...} }.
+        Such a rule is read now in audit mode (nothing is changed) and its result is used for the dependency. Without it,
+        a dependency that was not evaluated before makes the rule Skipped.
 
     .PARAMETER KeepReadCache
         Reuse what earlier calls read in bulk (the exported security policy, the audit policy and the facts) instead
@@ -100,6 +104,8 @@ function Invoke-ThemisRule {
 
         [hashtable]$Prior = @{},
 
+        [hashtable]$Dependencies = @{},
+
         [switch]$KeepReadCache,
 
         [switch]$NoFactCollection
@@ -133,7 +139,7 @@ function Invoke-ThemisRule {
         }
 
         $ruleFacts = Resolve-ThemisFact -Facts $Facts -Rules @($ruleObject) -NoCollection:$NoFactCollection
-        $res = Invoke-ThemisRuleCore -Type $Type -Rule $ruleObject -Mode $ruleMode -Facts $ruleFacts -Prior $known
+        $res = Invoke-ThemisRuleCore -Type $Type -Rule $ruleObject -Mode $ruleMode -Facts $ruleFacts -Prior $known -Dependencies $Dependencies
         if ($ruleObject.ID) { $known["$($ruleObject.ID)"] = $res }
         [pscustomobject]@{
             ID              = $ruleObject.ID

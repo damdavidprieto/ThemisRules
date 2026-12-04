@@ -1,4 +1,4 @@
-# ThemisRules shared helpers (private).
+﻿# ThemisRules shared helpers (private).
 #
 # Value comparison used by every provider, elevation check, the per-run cache, and thin
 # wrappers around auditpol, secedit and the firewall cmdlets. The wrappers are separate
@@ -33,7 +33,7 @@ function Test-ThemisElevated {
     [OutputType([bool])]
     param()
 
-    if (-not ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop')) { return $false }
+    if (-not $IsWindows) { return $false }
     $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
