@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.2] - 2026-12-04
+
+### Changed
+- Faster facts in a new process (measured cold, `pwsh -NoProfile`): `PhysicalDisks` goes from about 2.1 s to 0.3 s, and reading every fact from about 8.5 s to 6.5 s. The slow cmdlets are replaced by the CIM classes they read, with the same results: `Get-Disk` by `MSFT_Disk` (the bus is named as before), `Get-DnsClientServerAddress` by `MSFT_DNSClientServerAddress`, and `Get-NetAdapter -Physical` by `MSFT_NetAdapter`. The disk volumes come from three queries in one CIM session, not one association query per partition.
+
 ## [3.1.1] - 2026-12-04
 
 ### Fixed
