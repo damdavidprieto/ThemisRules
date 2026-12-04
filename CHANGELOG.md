@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-04
+
+### Added
+- `ServiceCheckRules` (check only, never changes a service): checks a service by its exact name: `StartMode` (Auto, Manual or Disabled), `Running`, `Recovery` (it has failure actions), `Signer` (the publisher of its signed program), and `AppliesIfInstalled`. It works without administrator rights, as a local service. A value that cannot be read is Unknown, never Non-Compliant. The current values are in the result as plain text.
+- `PhysicalDisks` fact: the physical disks without virtual ones, each with `Id` (16 hex characters, a hash of the disk GUID or of the MBR signature, stable across slots and reboots), `Model`, `Size`, `Bus`, `External` (USB or IEEE 1394), `Slot` (external disks, from the device path) and `Volumes`. No serial numbers.
+
+### Changed
+- Internal: the fact readers move to `Core/Themis.FactReaders.ps1`; the device restriction Enforce and the policy version check are unchanged.
+
 ## [3.0.0] - 2026-11-29
 
 ### Added

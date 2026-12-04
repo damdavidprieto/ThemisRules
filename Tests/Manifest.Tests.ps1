@@ -32,7 +32,7 @@ Describe 'ThemisRules manifest' {
     }
 
     It 'registers every provider' {
-        (Get-ThemisProvider).Type | Should -Be @('AppLocker', 'AuditPolicy', 'Check', 'DefenderPreference', 'DeviceInstall', 'DnsOverHttps', 'EventLog', 'Feature', 'FileSignature', 'FirewallProfile', 'FirewallRule', 'LocalGroupMember', 'Process', 'Registry', 'RootCertificate', 'ScheduledTask', 'SecureFolder', 'SecurityPolicy', 'Service', 'UserRights')
+        (Get-ThemisProvider).Type | Should -Be @('AppLocker', 'AuditPolicy', 'Check', 'DefenderPreference', 'DeviceInstall', 'DnsOverHttps', 'EventLog', 'Feature', 'FileSignature', 'FirewallProfile', 'FirewallRule', 'LocalGroupMember', 'Process', 'Registry', 'RootCertificate', 'ScheduledTask', 'SecureFolder', 'SecurityPolicy', 'Service', 'ServiceCheck', 'UserRights')
     }
 
     It 'no longer has the old name Get-ThemisProviders (removed in 2.0.0)' {
