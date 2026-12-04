@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-04
+
+### Fixed
+- `PhysicalDisks`: the slot of an external disk is read from the device path of the same disk (Win32_DiskDrive with the disk number), so two disks in one enclosure get slots 1 and 2. Each disk is an object, not a hashtable.
+
 ## [3.1.0] - 2026-12-04
 
 ### Added
