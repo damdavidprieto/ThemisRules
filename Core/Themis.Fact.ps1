@@ -27,8 +27,8 @@ $script:ThemisFactCatalog = [ordered]@{
     VbsRunning              = @{ Source = 'DeviceGuard'; Description = 'Virtualization-based security is running.' }
     HvciRunning             = @{ Source = 'DeviceGuard'; Description = 'Memory integrity (hypervisor-protected code integrity) is running.' }
     CredentialGuardRunning  = @{ Source = 'DeviceGuard'; Description = 'Credential Guard is running.' }
-    KernelDmaProtection     = @{ Source = 'DeviceGuard'; Description = 'Kernel DMA protection is on (Thunderbolt and USB4 devices cannot read memory freely).' }
-    HasDmaPorts             = @{ Source = 'DeviceGuard'; Description = 'The machine has Thunderbolt or USB4 ports.' }
+    KernelDmaProtection     = @{ Source = 'DmaGuard'; Description = 'Kernel DMA protection is on (Thunderbolt and USB4 devices cannot read memory freely).' }
+    HasDmaPorts             = @{ Source = 'Thunderbolt'; Description = 'The machine has Thunderbolt or USB4 ports.' }
     BitLockerSystemDrive    = @{ Source = 'BitLocker'; Description = 'The system drive is protected by BitLocker.' }
     BitLockerStartupPin     = @{ Source = 'BitLocker'; Description = 'BitLocker asks for a PIN or a startup key at boot (needs elevation).' }
     AntivirusHealthy        = @{ Source = 'Antivirus'; Description = 'An antivirus registered in Windows Security is on and up to date.' }
@@ -92,6 +92,8 @@ function Read-ThemisFactSource {
             'OS' { Read-ThemisOSFact }
             'Firmware' { Read-ThemisFirmwareFact }
             'DeviceGuard' { Read-ThemisDeviceGuardFact }
+            'DmaGuard' { Read-ThemisDmaGuardFact }
+            'Thunderbolt' { Read-ThemisThunderboltFact }
             'BitLocker' { Read-ThemisBitLockerFact }
             'Antivirus' { Read-ThemisAntivirusFact }
             'Updates' { Read-ThemisUpdatesFact }

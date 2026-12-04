@@ -64,13 +64,30 @@ function Read-ThemisFirmwareFact {
 function Read-ThemisDeviceGuardFact {
     <#
     .SYNOPSIS
-        Facts about virtualization-based security, memory integrity, Credential Guard and DMA protection.
+        Facts about virtualization-based security, memory integrity and Credential Guard (Win32_DeviceGuard).
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
     param()
     $dg = Invoke-ThemisSafe { Get-CimInstance -Namespace 'root/Microsoft/Windows/DeviceGuard' -ClassName Win32_DeviceGuard -ErrorAction Stop }
     $running = @(Invoke-ThemisSafe { @($dg.SecurityServicesRunning) } @())
+    return @{
+        VbsCapable             = $(if ($dg) { @($dg.AvailableSecurityProperties) -contains 1 } else { $null })
+        VbsRunning             = $(if ($dg) { [int]$dg.VirtualizationBasedSecurityStatus -eq 2 } else { $null })
+        HvciRunning            = $(if ($dg) { $running -contains 2 } else { $null })
+        CredentialGuardRunning = $(if ($dg) { $running -contains 1 } else { $null })
+    }
+}
+
+function Read-ThemisDmaGuardFact {
+    <#
+    .SYNOPSIS
+        Kernel DMA protection. It needs a small compiled helper, which takes about a second in a new process, so it is
+        read on its own: the facts that do not need it do not pay for it.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
     # SystemDmaGuardPolicyInformation (202): the same query System Information uses.
     $dma = Invoke-ThemisSafe {
         if (-not ('ThemisRules.DmaGuard' -as [type])) {
@@ -81,16 +98,19 @@ function Read-ThemisDeviceGuardFact {
         if (('ThemisRules.DmaGuard' -as [type])::NtQuerySystemInformation(202, $buffer, 1, [ref]$returned) -ne 0) { return $null }
         [bool]$buffer[0]
     }
-    return @{
-        VbsCapable             = $(if ($dg) { @($dg.AvailableSecurityProperties) -contains 1 } else { $null })
-        VbsRunning             = $(if ($dg) { [int]$dg.VirtualizationBasedSecurityStatus -eq 2 } else { $null })
-        HvciRunning            = $(if ($dg) { $running -contains 2 } else { $null })
-        CredentialGuardRunning = $(if ($dg) { $running -contains 1 } else { $null })
-        KernelDmaProtection    = $dma
-        HasDmaPorts            = Invoke-ThemisSafe { [bool]@(Get-CimInstance -ClassName Win32_PnPEntity -Filter "Name LIKE '%Thunderbolt%' OR Name LIKE '%USB4%'" -ErrorAction Stop).Count }
-    }
+    return @{ KernelDmaProtection = $dma }
 }
 
+function Read-ThemisThunderboltFact {
+    <#
+    .SYNOPSIS
+        The machine has Thunderbolt or USB4 ports, from the PnP devices with those names.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+    return @{ HasDmaPorts = Invoke-ThemisSafe { [bool]@(Get-CimInstance -ClassName Win32_PnPEntity -Filter "Name LIKE '%Thunderbolt%' OR Name LIKE '%USB4%'" -ErrorAction Stop).Count } }
+}
 function Resolve-ThemisBitLockerState {
     <#
     .SYNOPSIS
@@ -233,7 +253,7 @@ function Read-ThemisUpdatesFact {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param()
-    $last = Get-ThemisLastSecurityUpdate -Fixes @(Invoke-ThemisSafe { Get-CimInstance -ClassName Win32_QuickFixEngineering -ErrorAction Stop } @())
+    $last = Get-ThemisLastSecurityUpdate -Fixes @(Invoke-ThemisSafe { Get-CimInstance -ClassName Win32_QuickFixEngineering -Property InstalledOn, Description -ErrorAction Stop } @())
     $days = if ($last) { [int]((Get-Date) - $last).TotalDays } else { $null }
     # There is at least one security update a month: more than 40 days means updates are stuck.
     return @{ LastSecurityUpdateDays = $days; UpdatesRecent = $(if ($null -ne $days) { $days -le 40 } else { $null }) }

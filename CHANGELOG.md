@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- FirewallRule reads the ThemisRules rules once per run, in one CIM query, and reads each program through CIM (about 0.9 s instead of 3.4 to 4.1 s for a two-rule audit in a new process). The cmdlets stay as the fallback.
+- Facts: the DMA fact (KernelDmaProtection) and the Thunderbolt fact (HasDmaPorts) have their own sources, so reading the other virtualization facts no longer compiles the DMA helper (about a second in a new process).
+- UpdatesRecent and LastSecurityUpdateDays read only the update fields they use.
+
 ## [3.1.2] - 2026-12-04
 
 ### Changed
