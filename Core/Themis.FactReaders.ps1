@@ -471,3 +471,87 @@ function Read-ThemisRootCertificatesFact {
     $found = @($found)
     return @{ AddedRootCertificates = $found; NoAddedRootCerts = (@($found | Where-Object { -not $_.Antivirus }).Count -eq 0) }
 }
+
+function Get-ThemisDiskId {
+    <#
+    .SYNOPSIS
+        A stable identifier of a disk: 16 hex characters of the SHA-256 of its GPT disk GUID, or of its MBR signature.
+        It does not depend on the slot, the port or the serial number.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$Guid, [string]$Signature)
+
+    $source = if ($Guid) { "guid:$Guid" } elseif ($Signature) { "signature:$Signature" } else { $null }
+    if (-not $source) { return $null }
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { $hash = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($source)) } finally { $sha.Dispose() }
+    return -join ($hash[0..7] | ForEach-Object { $_.ToString('X2') })
+}
+
+function ConvertTo-ThemisPhysicalDisk {
+    <#
+    .SYNOPSIS
+        The physical disks as the facts report them: Id, Model, Size, Bus, External, Slot and Volumes. Virtual disks
+        are left out, and no serial number is kept.
+    .DESCRIPTION
+        Each input has Model, Size, Bus, Guid, Signature, PnpId, Virtual and Volumes. External is the USB or IEEE 1394
+        bus. Slot is the number at the end of the device path (&00000N) plus one, for external disks only.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param([AllowEmptyCollection()][object[]]$Disks)
+
+    foreach ($disk in @($Disks)) {
+        if ($disk.Virtual) { continue }
+        $external = "$($disk.Bus)" -in 'USB', '1394'
+        $slot = $null
+        if ($external) {
+            $match = [regex]::Match("$($disk.PnpId)", '&(\d+)$')
+            if ($match.Success) { $slot = [int]$match.Groups[1].Value + 1 }
+        }
+        [ordered]@{
+            Id       = Get-ThemisDiskId -Guid "$($disk.Guid)" -Signature "$($disk.Signature)"
+            Model    = "$($disk.Model)"
+            Size     = [long]$disk.Size
+            Bus      = "$($disk.Bus)"
+            External = $external
+            Slot     = $slot
+            Volumes  = (@($disk.Volumes) | Where-Object { $_ }) -join ', '
+        }
+    }
+}
+
+function Read-ThemisDiskFact {
+    <#
+    .SYNOPSIS
+        The PhysicalDisks fact. Storage management first; when that fails, the Win32 disk drive class.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+
+    $raw = @()
+    try {
+        $raw = @(Get-Disk -ErrorAction Stop | ForEach-Object {
+            $volumes = @()
+            foreach ($partition in @(Get-CimInstance -ClassName Win32_DiskPartition -Filter "DiskIndex=$($_.Number)" -ErrorAction SilentlyContinue)) {
+                $volumes += @(Get-CimAssociatedInstance -InputObject $partition -ResultClassName Win32_LogicalDisk -ErrorAction SilentlyContinue |
+                    ForEach-Object { "$($_.DeviceID) $($_.VolumeName)".Trim() })
+            }
+            [pscustomobject]@{
+                Model = $_.FriendlyName; Size = $_.Size; Bus = "$($_.BusType)"; Guid = "$($_.Guid)"; Signature = "$($_.Signature)"
+                PnpId = ''; Virtual = ("$($_.BusType)" -in 'File Backed Virtual', 'Virtual', '15'); Volumes = $volumes
+            }
+        })
+    }
+    catch {
+        $raw = @(Get-CimInstance -ClassName Win32_DiskDrive -ErrorAction SilentlyContinue | ForEach-Object {
+            [pscustomobject]@{
+                Model = $_.Model; Size = $_.Size; Bus = "$($_.InterfaceType)"; Guid = ''; Signature = "$($_.Signature)"
+                PnpId = "$($_.PNPDeviceID)"; Virtual = ("$($_.Model)" -match 'Virtual Disk'); Volumes = @()
+            }
+        })
+    }
+    return @{ PhysicalDisks = @(ConvertTo-ThemisPhysicalDisk -Disks $raw) }
+}

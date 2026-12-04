@@ -303,6 +303,28 @@
                 }
             }
         },
+        "ServiceCheckRules": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [ "ID", "Name" ],
+                "additionalProperties": false,
+                "properties": {
+                    "ID": { "type": "string" },
+                    "Name": { "type": "string" },
+                    "MacroLevel": { "type": "string", "enum": [ "L1", "L2", "L3", "L4", "L5" ] },
+                    "Description": { "type": "string" },
+                    "Severity": { "type": "string", "enum": [ "Low", "Medium", "High", "Critical" ] },
+                    "References": { "type": "array", "items": { "type": "string" } },
+                    "Caution": { "type": "string" },
+                    "StartMode": { "type": "string", "enum": [ "Auto", "Manual", "Disabled" ] },
+                    "Running": { "type": "boolean" },
+                    "Recovery": { "type": "boolean" },
+                    "Signer": { "type": "string" },
+                    "AppliesIfInstalled": { "type": "boolean" }
+                }
+            }
+        },
         "ProcessRules": {
             "type": "array",
             "items": {

@@ -58,6 +58,7 @@ $script:ThemisFactCatalog = [ordered]@{
     SystemServicesSigned    = @{ Source = 'Services'; Description = 'Every service that runs as SYSTEM runs a signed program.' }
     AddedRootCertificates   = @{ Source = 'RootCertificates'; Description = 'Root certificates added by a person or a program, outside those of Windows, as objects with Store, Thumbprint, Name, Subject, NotAfter and Antivirus.' }
     NoAddedRootCerts        = @{ Source = 'RootCertificates'; Description = 'No root certificate was added, apart from those of an antivirus.' }
+    PhysicalDisks           = @{ Source = 'Disks'; Description = 'Physical disks without virtual ones, as objects with Id (a hash of the disk GUID or MBR signature), Model, Size, Bus, External, Slot and Volumes. No serial numbers.' }
 }
 
 # Drivers of tuning and monitoring tools that read and write physical memory, ports or CPU registers from the kernel.
@@ -102,6 +103,7 @@ function Read-ThemisFactSource {
             'Services' { Read-ThemisServicesFact }
             'Console' { Read-ThemisConsoleFact }
             'RootCertificates' { Read-ThemisRootCertificatesFact }
+            'Disks' { Read-ThemisDiskFact }
             default { throw "Unknown fact source '$Source'." }
         }
         if ($facts -isnot [hashtable]) { $facts = @($facts | Where-Object { $_ -is [hashtable] }) | Select-Object -Last 1 }
