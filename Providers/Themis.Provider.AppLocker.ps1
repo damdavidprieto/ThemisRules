@@ -19,6 +19,17 @@
 
 $script:ThemisAppLockerPrefix = 'Themis: '
 
+function Import-ThemisAppLockerModule {
+    <#
+    .SYNOPSIS
+        Loads the AppLocker module into this session, once. Without -SkipEditionCheck PowerShell 7 starts the module in a
+        Windows PowerShell session, which takes over a second; loaded this way it takes a tenth of a second.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCommands', '', Justification = 'The AppLocker module ships with Windows client editions; the provider only runs there.')]
+    [CmdletBinding()]
+    param()
+    if (-not (Get-Module -Name AppLocker)) { Import-Module -Name AppLocker -SkipEditionCheck -WarningAction SilentlyContinue -ErrorAction Stop }
+}
 function Get-ThemisAppLockerPolicyXml {
     <#
     .SYNOPSIS
@@ -28,6 +39,7 @@ function Get-ThemisAppLockerPolicyXml {
     [CmdletBinding()]
     [OutputType([string])]
     param()
+    Import-ThemisAppLockerModule
     return "$(Get-AppLockerPolicy -Local -Xml -ErrorAction Stop)"
 }
 
@@ -44,6 +56,7 @@ function Set-ThemisAppLockerPolicyXml {
     $file = Join-Path ([System.IO.Path]::GetTempPath()) ("themis-applocker-{0}.xml" -f [guid]::NewGuid().ToString('N'))
     try {
         [System.IO.File]::WriteAllText($file, $Xml, (New-Object System.Text.UTF8Encoding($false)))
+        Import-ThemisAppLockerModule
         Set-AppLockerPolicy -XmlPolicy $file -ErrorAction Stop
     }
     finally { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
