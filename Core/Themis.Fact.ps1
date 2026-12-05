@@ -27,6 +27,7 @@ $script:ThemisFactCatalog = [ordered]@{
     VbsRunning              = @{ Source = 'DeviceGuard'; Description = 'Virtualization-based security is running.' }
     HvciRunning             = @{ Source = 'DeviceGuard'; Description = 'Memory integrity (hypervisor-protected code integrity) is running.' }
     CredentialGuardRunning  = @{ Source = 'DeviceGuard'; Description = 'Credential Guard is running.' }
+    KernelStackProtection   = @{ Source = 'DeviceGuard'; Description = 'Kernel-mode hardware-enforced stack protection is running (a Device Guard security service).' }
     KernelDmaProtection     = @{ Source = 'DmaGuard'; Description = 'Kernel DMA protection is on (Thunderbolt and USB4 devices cannot read memory freely).' }
     HasDmaPorts             = @{ Source = 'Thunderbolt'; Description = 'The machine has Thunderbolt or USB4 ports.' }
     BitLockerSystemDrive    = @{ Source = 'BitLocker'; Description = 'The system drive is protected by BitLocker.' }

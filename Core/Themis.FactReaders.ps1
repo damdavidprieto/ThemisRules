@@ -64,7 +64,8 @@ function Read-ThemisFirmwareFact {
 function Read-ThemisDeviceGuardFact {
     <#
     .SYNOPSIS
-        Facts about virtualization-based security, memory integrity and Credential Guard (Win32_DeviceGuard).
+        Facts about virtualization-based security, memory integrity, Credential Guard and kernel stack protection
+        (Win32_DeviceGuard). One read of the instance gives all of them.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -76,6 +77,7 @@ function Read-ThemisDeviceGuardFact {
         VbsRunning             = $(if ($dg) { [int]$dg.VirtualizationBasedSecurityStatus -eq 2 } else { $null })
         HvciRunning            = $(if ($dg) { $running -contains 2 } else { $null })
         CredentialGuardRunning = $(if ($dg) { $running -contains 1 } else { $null })
+        KernelStackProtection  = $(if ($dg) { $running -contains 5 } else { $null })
     }
 }
 

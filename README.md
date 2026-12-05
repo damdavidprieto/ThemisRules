@@ -196,7 +196,7 @@ Get-ThemisFact -ListAvailable | Format-Table Name, Description
 |---|---|
 | Windows | `OSBuild`, `OSName`, `DisplayVersion`, `IsElevated`, `UserIsAdministrator`, `DomainJoined`, `IsLaptop` |
 | Firmware | `UefiFirmware`, `SecureBootOn`, `SecureBootCertsUpdated` (2023 certificates), `TpmPresent` |
-| Device Guard | `VbsCapable`, `VbsRunning`, `HvciRunning`, `CredentialGuardRunning`, `KernelDmaProtection`, `HasDmaPorts` |
+| Device Guard | `VbsCapable`, `VbsRunning`, `HvciRunning`, `CredentialGuardRunning`, `KernelStackProtection` (kernel-mode hardware-enforced stack protection), `KernelDmaProtection`, `HasDmaPorts` |
 | BitLocker | `BitLockerSystemDrive`, `BitLockerStartupPin` (needs elevation) |
 | Antivirus | `AntivirusHealthy`, `AntivirusStatus`, `AntivirusProducts` (each one `{ Name, Enabled, UpToDate }`), `ThirdPartyAntivirus`, `DefenderActive`, `DefenderMode` (`Active`, `Passive`, `Off`, `EDR Block` or `Unknown`) |
 | Updates | `LastSecurityUpdateDays`, `UpdatesRecent` (40 days) |
