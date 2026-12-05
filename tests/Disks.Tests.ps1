@@ -1,10 +1,10 @@
 # PhysicalDisks fact: a stable Id, the slot of an external disk, the volumes, and no serial numbers.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'PhysicalDisks fact' {
+Describe 'PhysicalDisks fact' -Tag 'Windows' {
     It 'gives the same 16-character Id to a disk in two slots, and the slot from the device path' {
         InModuleScope ThemisRules {
             $one = @(ConvertTo-ThemisPhysicalDisk -Disks @([pscustomobject]@{ Model = 'Cofre'; Size = 1000; Bus = 'USB'; Guid = '{11111111-2222-3333-4444-555555555555}'; Signature = ''; PnpId = 'USBSTOR\DISK&VEN_X&PROD_Y\B530&00000001'; Virtual = $false; Volumes = @('E: COFRE') }))
@@ -42,7 +42,7 @@ Describe 'PhysicalDisks fact' {
     }
 }
 
-Describe 'PhysicalDisks fact read through CIM' {
+Describe 'PhysicalDisks fact read through CIM' -Tag 'Windows' {
     BeforeEach {
         Mock -ModuleName ThemisRules New-CimSession { [Microsoft.Management.Infrastructure.CimSession]::Create('localhost') }
         Mock -ModuleName ThemisRules Remove-CimSession { }
@@ -105,7 +105,7 @@ Describe 'PhysicalDisks fact read through CIM' {
     }
 }
 
-Describe 'Bus names of the storage class' {
+Describe 'Bus names of the storage class' -Tag 'Windows' {
     It 'names the BusType numbers as Get-Disk does, and keeps any other text' {
         InModuleScope ThemisRules {
             ConvertTo-ThemisBusName -BusType 7 | Should -Be 'USB'

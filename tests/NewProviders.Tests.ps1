@@ -1,8 +1,8 @@
-﻿BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'ScheduledTask provider' {
+Describe 'ScheduledTask provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         $script:task = [pscustomobject]@{ State = 'Ready'; Xml = '<Task>definition</Task>' }
         Mock -ModuleName ThemisRules Get-ThemisScheduledTaskState { $script:task }
@@ -48,7 +48,7 @@ Describe 'ScheduledTask provider' {
     }
 }
 
-Describe 'FirewallRule provider' {
+Describe 'FirewallRule provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         $script:fw = $null
@@ -82,7 +82,7 @@ Describe 'FirewallRule provider' {
     }
 }
 
-Describe 'RootCertificate provider' {
+Describe 'RootCertificate provider' -Tag 'Windows', 'Slow' {
     BeforeAll {
         # A throwaway self-signed certificate, made only to have real certificate bytes; it is never installed.
         $rsa = [System.Security.Cryptography.RSA]::Create(2048)
@@ -116,7 +116,7 @@ Describe 'RootCertificate provider' {
     }
 }
 
-Describe 'FileSignature provider' {
+Describe 'FileSignature provider' -Tag 'Windows', 'Slow' {
     It 'is compliant with a valid signature from the publisher, Manual otherwise, and never changes anything' {
         Mock -ModuleName ThemisRules Get-ThemisFileSignature { [pscustomobject]@{ Status = 'Valid'; Signer = 'CN=Microsoft Corporation, O=Microsoft Corporation' } }
         $rule = @{ ID = 'S1'; Name = 'pwsh'; Path = 'C:\x\pwsh.exe'; Publisher = 'O=Microsoft Corporation' }
@@ -131,7 +131,7 @@ Describe 'FileSignature provider' {
     }
 }
 
-Describe 'AppLocker provider' {
+Describe 'AppLocker provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         Mock -ModuleName ThemisRules Get-ThemisAppIdServiceStatus { 'Running' }
@@ -197,7 +197,7 @@ Describe 'AppLocker provider' {
     }
 }
 
-Describe 'DefenderPreference provider' {
+Describe 'DefenderPreference provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         $script:pref = [pscustomobject]@{ PUAProtection = 0; DisableRealtimeMonitoring = $false; AttackSurfaceReductionRules_Ids = @(); AttackSurfaceReductionRules_Actions = @() }
         $script:tamper = $false
@@ -251,7 +251,7 @@ Describe 'DefenderPreference provider' {
     }
 }
 
-Describe 'DnsOverHttps provider' {
+Describe 'DnsOverHttps provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         $script:doh = @{}
         Mock -ModuleName ThemisRules Get-Command { [pscustomobject]@{ Name = 'Get-DnsClientDohServerAddress' } } -ParameterFilter { $Name -eq 'Get-DnsClientDohServerAddress' }
@@ -288,7 +288,7 @@ Describe 'DnsOverHttps provider' {
     }
 }
 
-Describe 'DeviceInstall rules (audit only)' -Skip:(-not $IsWindows) {
+Describe 'DeviceInstall rules (audit only)' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'counts as covered a device of a fixed class or with an allowed hardware ID, and nothing else' {
         InModuleScope ThemisRules {
             $devices = @(
@@ -313,7 +313,7 @@ Describe 'DeviceInstall rules (audit only)' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWindows) {
+Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'warns in the reason and changes nothing in audit mode' {
         Mock -ModuleName ThemisRules Get-ThemisAppLockerPolicyXml { '<AppLockerPolicy Version="1"><RuleCollection Type="Exe" EnforcementMode="Enabled" /></AppLockerPolicy>' }
         $r = Invoke-ThemisRule -Type AppLocker -Rule @{ ID = 'EXE-W'; Name = 'exe'; Collection = 'Exe'; Mode = 'Enabled' } -Mode Audit
@@ -321,7 +321,7 @@ Describe 'AppLocker: Exe enabled without an Appx collection' -Skip:(-not $IsWind
     }
 }
 
-Describe 'DeviceInstall Enforce' -Skip:(-not $IsWindows) {
+Describe 'DeviceInstall Enforce' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     BeforeEach {
         $script:policyPath = 'TestRegistry:\ThemisDeviceInstallEnforce'
         Remove-Item -Path $script:policyPath -Recurse -ErrorAction SilentlyContinue

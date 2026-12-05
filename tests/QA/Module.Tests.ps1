@@ -1,4 +1,4 @@
-﻿<#
+<#
     Quality checks shared by HermesConsoleUI, ArgosCCF and ThemisRules, modeled on the QA tests
     of the Sampler module template: every exported command is documented, the code passes
     PSScriptAnalyzer with the repository settings, the changelog follows Keep a Changelog and
@@ -11,7 +11,7 @@ BeforeDiscovery {
     $script:moduleName = $manifestFile.BaseName
 
     Get-Module $moduleName | Remove-Module -Force
-    $module = Import-Module $manifestFile.FullName -Force -PassThru -WarningAction SilentlyContinue
+    $module = Import-Module $manifestFile.FullName -PassThru -WarningAction SilentlyContinue
     $script:commands = @($module.ExportedFunctions.Values | ForEach-Object { @{ Name = $_.Name } })
     Remove-Module $module -Force
 
@@ -30,14 +30,14 @@ BeforeAll {
     $settings = Join-Path $repoRoot 'PSScriptAnalyzerSettings.psd1'
 
     Get-Module $moduleName | Remove-Module -Force
-    Import-Module $manifestFile.FullName -Force -WarningAction SilentlyContinue
+    Import-Module $manifestFile.FullName -WarningAction SilentlyContinue
 }
 
 AfterAll {
     Get-Module $moduleName | Remove-Module -Force
 }
 
-Describe 'Comment-based help for <Name>' -ForEach $commands {
+Describe 'Comment-based help for <Name>' -ForEach $commands -Tag 'CrossPlatform', 'Slow' {
     BeforeAll {
         $help = Get-Help -Name $Name -Full -ErrorAction Stop
         $command = Get-Command -Name $Name
@@ -72,7 +72,7 @@ Describe 'Comment-based help for <Name>' -ForEach $commands {
     }
 }
 
-Describe 'PSScriptAnalyzer: <Name>' -ForEach $sourceFiles {
+Describe 'PSScriptAnalyzer: <Name>' -ForEach $sourceFiles -Tag 'CrossPlatform', 'Slow' {
     It 'has no findings with the repository settings' {
         # PSScriptAnalyzer sometimes throws a NullReferenceException while it loads its rules (the
         # message depends on the Windows language); the same call succeeds when repeated, so it
@@ -86,7 +86,7 @@ Describe 'PSScriptAnalyzer: <Name>' -ForEach $sourceFiles {
     }
 }
 
-Describe 'Changelog' {
+Describe 'Changelog' -Tag 'CrossPlatform', 'Slow' {
     BeforeAll {
         $changelogPath = Join-Path $repoRoot 'CHANGELOG.md'
     }
@@ -107,7 +107,7 @@ Describe 'Changelog' {
     }
 }
 
-Describe 'Manifest' {
+Describe 'Manifest' -Tag 'CrossPlatform', 'Slow' {
     It 'has the metadata the PowerShell Gallery shows' {
         $manifest.Author | Should -Not -BeNullOrEmpty
         $manifest.Description.Length | Should -BeGreaterThan 40

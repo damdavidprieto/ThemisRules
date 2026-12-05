@@ -1,6 +1,6 @@
 @{
     RootModule           = 'ThemisRules.psm1'
-    ModuleVersion        = '3.4.0'
+    ModuleVersion        = '3.4.1'
     GUID                 = 'ba3f140e-776e-4424-9491-9533f52e5052'
     Author               = 'David Prieto'
     CompanyName          = 'David Prieto'
@@ -18,6 +18,7 @@
             LicenseUri   = 'https://github.com/damdavidprieto/ThemisRules/blob/main/LICENSE'
             ProjectUri   = 'https://github.com/damdavidprieto/ThemisRules'
             ReleaseNotes = 'See https://github.com/damdavidprieto/ThemisRules/blob/main/CHANGELOG.md'
+            RequireLicenseAcceptance = $false
         }
     }
 }

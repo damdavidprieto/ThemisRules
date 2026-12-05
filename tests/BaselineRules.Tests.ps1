@@ -1,13 +1,13 @@
-﻿# The shipped Windows workstation baseline: levels, the WIN-NET-007 policy key, and version 2.0 rules.
+# The shipped Windows workstation baseline: levels, the WIN-NET-007 policy key, and version 2.0 rules.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
     $script:path = (Get-ThemisBaseline -Name Windows-Workstation).Path
     $script:policy = Get-Content -LiteralPath $script:path -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:allRules = @($script:policy.PSObject.Properties | Where-Object Name -Like '*Rules' | ForEach-Object { $_.Value })
 }
 
-Describe 'Workstation baseline 2.0' {
+Describe 'Workstation baseline 2.0' -Tag 'Windows' {
     It 'passes Test-ThemisPolicy, and its new rules have a description' {
         $path = (Get-ThemisBaseline -Name Windows-Workstation).Path
         @(Test-ThemisPolicy -Path $path).Count | Should -Be 0
@@ -20,7 +20,7 @@ Describe 'Workstation baseline 2.0' {
     }
 }
 
-Describe 'Get-ThemisBaseline -MacroLevel' {
+Describe 'Get-ThemisBaseline -MacroLevel' -Tag 'Windows' {
     It 'returns the rules up to the level, with the rules that have no level' {
         $expected = @($script:allRules | Where-Object { -not $_.MacroLevel -or $_.MacroLevel -eq 'L1' }).Count
         $rules = @(Get-ThemisBaseline -Name Windows-Workstation -MacroLevel L1)
@@ -54,7 +54,7 @@ Describe 'Get-ThemisBaseline -MacroLevel' {
     }
 }
 
-Describe 'WIN-NET-007 reads the policy that Microsoft documents' {
+Describe 'WIN-NET-007 reads the policy that Microsoft documents' -Tag 'Windows' {
     It 'checks EnableAuthRateLimiter in the Lanman Server policy key, with 1 as the default' {
         $rule = @($script:policy.RegistryRules) | Where-Object ID -EQ 'WIN-NET-007'
         $rule.Path | Should -Be 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanServer'

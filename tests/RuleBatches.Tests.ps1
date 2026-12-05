@@ -1,11 +1,11 @@
-﻿# Rule batches, DependsOn across batches, and exceptions.
+# Rule batches, DependsOn across batches, and exceptions.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
     $script:onWindows = [bool]$IsWindows
 }
 
-Describe 'Rule batches' -Skip:(-not $IsWindows) {
+Describe 'Rule batches' -Skip:(-not $IsWindows) -Tag 'Windows' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\Batch' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\Batch' -Name 'A' -Value 1 -PropertyType DWord | Out-Null
@@ -40,7 +40,7 @@ Describe 'Rule batches' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Exceptions' -Skip:(-not $IsWindows) {
+Describe 'Exceptions' -Skip:(-not $IsWindows) -Tag 'Windows' {
     BeforeAll {
         $script:policy = Join-Path $TestDrive 'exceptions-policy.json'
         @{
@@ -88,7 +88,7 @@ Describe 'Exceptions' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Rule batches as the engine of another tool' -Skip:(-not $IsWindows) {
+Describe 'Rule batches as the engine of another tool' -Skip:(-not $IsWindows) -Tag 'Windows' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\Engine' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\Engine' -Name 'A' -Value 1 -PropertyType DWord | Out-Null
@@ -113,7 +113,7 @@ Describe 'Rule batches as the engine of another tool' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'DependsOn on a rule outside the batch' -Skip:(-not $IsWindows) {
+Describe 'DependsOn on a rule outside the batch' -Skip:(-not $IsWindows) -Tag 'Windows' {
     It 'reads the external rule now and uses its state; without its definition the rule is Skipped' {
         $path = 'TestRegistry:\ThemisExternal'
         Remove-Item -Path $path -Recurse -ErrorAction SilentlyContinue

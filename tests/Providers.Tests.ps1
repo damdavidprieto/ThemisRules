@@ -1,10 +1,10 @@
-﻿BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 
     function New-Rule([hashtable]$Properties) { [pscustomobject]$Properties }
 }
 
-Describe 'Value comparison' {
+Describe 'Value comparison' -Tag 'Windows' {
     It '<Comparison> <Actual> against <Value>/<Min>-<Max> is <Expected>' -TestCases @(
         @{ Comparison = 'Equal'; Actual = 5; Value = 5; Min = $null; Max = $null; Expected = $true }
         @{ Comparison = 'Equal'; Actual = 'Block'; Value = 'block'; Min = $null; Max = $null; Expected = $true }
@@ -22,7 +22,7 @@ Describe 'Value comparison' {
     }
 }
 
-Describe 'AuditPolicy provider' {
+Describe 'AuditPolicy provider' -Tag 'Windows' {
     BeforeAll {
         $logon = '{0CCE9215-69AE-11D9-BED3-505054503030}'
     }
@@ -68,7 +68,7 @@ Describe 'AuditPolicy provider' {
     }
 }
 
-Describe 'SecurityPolicy provider' {
+Describe 'SecurityPolicy provider' -Tag 'Windows' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         $script:policy = @{ MinimumPasswordLength = '8'; LockoutBadCount = '0' }
@@ -107,7 +107,7 @@ Describe 'SecurityPolicy provider' {
     }
 }
 
-Describe 'FirewallProfile provider' {
+Describe 'FirewallProfile provider' -Tag 'Windows' {
     BeforeEach {
         $script:fw = @{ Enabled = 'False'; DefaultInboundAction = 'Allow'; LogMaxSizeKilobytes = 4096 }
         Mock -ModuleName ThemisRules Get-Command { [pscustomobject]@{ Name = 'Get-NetFirewallProfile' } } -ParameterFilter { $Name -eq 'Get-NetFirewallProfile' }
@@ -143,7 +143,7 @@ Describe 'FirewallProfile provider' {
     }
 }
 
-Describe 'Registry provider' -Skip:(-not $IsWindows) {
+Describe 'Registry provider' -Skip:(-not $IsWindows) -Tag 'Windows' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisProviders' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisProviders' -Name 'Size' -Value 4096 -PropertyType DWord | Out-Null
@@ -170,7 +170,7 @@ Describe 'Registry provider' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Service provider' -Skip:(-not $IsWindows) {
+Describe 'Service provider' -Skip:(-not $IsWindows) -Tag 'Windows' {
     It 'treats a service that is not installed as compliant when it should be disabled' {
         $rule = [pscustomobject]@{ Name = "ThemisMissing$(Get-Random)"; State = 'Stopped'; StartupType = 'Disabled' }
         $result = InModuleScope ThemisRules -Parameters @{ Rule = $rule } { param($Rule) Invoke-ThemisServiceRule -Rule $Rule -Mode Audit }

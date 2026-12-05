@@ -1,8 +1,8 @@
-﻿BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'Invoke-ThemisRule' -Skip:(-not $IsWindows) {
+Describe 'Invoke-ThemisRule' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisRule' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisRule' -Name 'Level' -Value 1 -PropertyType DWord | Out-Null
@@ -47,7 +47,7 @@ Describe 'Invoke-ThemisRule' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'AppliesIf and DependsOn' -Skip:(-not $IsWindows) {
+Describe 'AppliesIf and DependsOn' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     BeforeEach { New-Item -Path 'TestRegistry:\ThemisCond' -Force | Out-Null }
 
     It 'is NotApplicable when a fact does not meet the condition, and reports which' {
@@ -93,7 +93,7 @@ Describe 'AppliesIf and DependsOn' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Registry rules for hardening tools' -Skip:(-not $IsWindows) {
+Describe 'Registry rules for hardening tools' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisReg\If1' -Force | Out-Null
         New-Item -Path 'TestRegistry:\ThemisReg\If2' -Force | Out-Null
@@ -151,7 +151,7 @@ Describe 'Registry rules for hardening tools' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Service rules with AllowStricter' {
+Describe 'Service rules with AllowStricter' -Tag 'Windows', 'Slow' {
     BeforeEach {
         $script:svc = [pscustomobject]@{ Name = 'ThemisFake'; Status = 'Stopped'; StartType = 'Disabled' }
         $script:svc | Add-Member -MemberType ScriptMethod -Name Refresh -Value { }
@@ -180,7 +180,7 @@ Describe 'Service rules with AllowStricter' {
     }
 }
 
-Describe 'Feature provider' {
+Describe 'Feature provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         Mock -ModuleName ThemisRules Get-Command { [pscustomobject]@{ Name = 'Get-WindowsOptionalFeature' } } -ParameterFilter { $Name -eq 'Get-WindowsOptionalFeature' }
@@ -213,7 +213,7 @@ Describe 'Feature provider' {
     }
 }
 
-Describe 'LocalGroupMember provider' {
+Describe 'LocalGroupMember provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         $script:groupMembers = @('S-1-5-21-1-2-3-500')
@@ -261,7 +261,7 @@ Describe 'LocalGroupMember provider' {
     }
 }
 
-Describe 'EventLog provider' {
+Describe 'EventLog provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         $script:logSize = 15MB
@@ -298,14 +298,14 @@ Describe 'EventLog provider' {
     }
 }
 
-Describe 'EventLog on this machine' -Skip:(-not $IsWindows) {
+Describe 'EventLog on this machine' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'reads the size of a real log and treats a missing one as absent' {
         InModuleScope ThemisRules { Get-ThemisEventLogSize -LogName 'Application' } | Should -BeGreaterThan 0
         InModuleScope ThemisRules { Get-ThemisEventLogSize -LogName 'Cassiel-No-Existe/Operational' } | Should -BeNullOrEmpty
     }
 }
 
-Describe 'LocalGroupMember on this machine' -Skip:(-not $IsWindows) {
+Describe 'LocalGroupMember on this machine' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'reads real local groups by SID' {
         $members = InModuleScope ThemisRules { Get-ThemisLocalGroupMemberSid -Group 'S-1-5-32-544' }
         $members | Should -Not -BeNullOrEmpty
@@ -313,7 +313,7 @@ Describe 'LocalGroupMember on this machine' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'SecureFolder provider' -Skip:(-not $IsWindows) {
+Describe 'SecureFolder provider' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'creates the folder with the permissions and removes it again on restore' {
         $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
         $path = Join-Path $TestDrive 'secure'
@@ -340,7 +340,7 @@ Describe 'SecureFolder provider' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Check provider' {
+Describe 'Check provider' -Tag 'Windows', 'Slow' {
     It 'is Compliant, Manual or Unknown depending on the fact, and never changes anything' {
         $rule = @{ ID = 'CK'; Name = 'Secure Boot'; Fact = 'SecureBootOn'; Expected = $true; Action = 'Turn on Secure Boot in the firmware' }
         (Invoke-ThemisRule -Type Check -Rule $rule -Facts @{ SecureBootOn = $true }).Status | Should -Be 'Compliant'
@@ -352,7 +352,7 @@ Describe 'Check provider' {
     }
 }
 
-Describe 'Firewall restore of NotConfigured' {
+Describe 'Firewall restore of NotConfigured' -Tag 'Windows', 'Slow' {
     It 'records the local value, so a setting that was not configured goes back to that' {
         $script:local = 'NotConfigured'; $script:active = 'Allow'
         Mock -ModuleName ThemisRules Get-Command { [pscustomobject]@{ Name = 'Get-NetFirewallProfile' } } -ParameterFilter { $Name -eq 'Get-NetFirewallProfile' }
@@ -366,7 +366,7 @@ Describe 'Firewall restore of NotConfigured' {
     }
 }
 
-Describe 'Invoke-ThemisRule -KeepReadCache' {
+Describe 'Invoke-ThemisRule -KeepReadCache' -Tag 'Windows', 'Slow' {
     It 'uses what an earlier call read instead of reading it again' {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         $guid = '{0CCE9215-69AE-11D9-BED3-505054503030}'

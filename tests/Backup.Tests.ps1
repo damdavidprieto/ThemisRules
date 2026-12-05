@@ -1,5 +1,5 @@
-﻿BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 
     function New-TestPolicy([string]$Path, [hashtable]$Content) {
         $Content | ConvertTo-Json -Depth 6 | Set-Content -Path $Path
@@ -7,7 +7,7 @@
     }
 }
 
-Describe 'UserRights provider' {
+Describe 'UserRights provider' -Tag 'Windows', 'Slow' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         $script:rights = @{ SeDebugPrivilege = @('S-1-5-32-544', 'S-1-5-32-551'); SeDenyNetworkLogonRight = @() }
@@ -55,7 +55,7 @@ Describe 'UserRights provider' {
     }
 }
 
-Describe 'AuditPolicy Exact (used by backups)' {
+Describe 'AuditPolicy Exact (used by backups)' -Tag 'Windows', 'Slow' {
     It 'sets exactly the requested setting, removing extra flags' {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         $script:audit = 3
@@ -68,7 +68,7 @@ Describe 'AuditPolicy Exact (used by backups)' {
     }
 }
 
-Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows) {
+Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisBackup' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisBackup' -Name 'Existing' -Value 7 -PropertyType DWord | Out-Null
@@ -124,7 +124,7 @@ Describe 'Backups and Restore-ThemisBackup' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows) {
+Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'audits the backup and changes nothing' {
         New-Item -Path 'TestRegistry:\ThemisRestoreWhatIf' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisRestoreWhatIf' -Name 'V' -Value 2 -PropertyType DWord | Out-Null
@@ -138,7 +138,7 @@ Describe 'Restore-ThemisBackup -WhatIf' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows) {
+Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'restores only the named rules and leaves the others as Enforce set them' {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
         $key = 'TestRegistry:\ThemisRestoreOne'
@@ -160,7 +160,7 @@ Describe 'Restore-ThemisBackup -RuleId' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Undo of a DeviceInstallRules Enforce' -Skip:(-not $IsWindows) {
+Describe 'Undo of a DeviceInstallRules Enforce' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'restores the registry values that the device restriction changed' {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
         Mock -ModuleName ThemisRules Get-ThemisPresentDevice { @([pscustomobject]@{ InstanceId = 'PCI\1'; FriendlyName = 'nic'; ClassGuid = '{00000000-0000-0000-0000-000000000000}'; HardwareID = @('PCI\VEN_8086&DEV_1') }) }

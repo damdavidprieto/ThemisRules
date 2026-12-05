@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/damdavidprieto/ThemisRules/actions/workflows/ci.yml/badge.svg)](https://github.com/damdavidprieto/ThemisRules/actions/workflows/ci.yml)
 [![PowerShell Gallery](https://img.shields.io/powershellgallery/v/ThemisRules.svg)](https://www.powershellgallery.com/packages/ThemisRules)
+[![Downloads](https://img.shields.io/powershellgallery/dt/ThemisRules.svg)](https://www.powershellgallery.com/packages/ThemisRules)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Audit and harden Windows with JSON policies. ThemisRules ships a ready-to-use **Windows workstation
@@ -284,7 +285,7 @@ $rules | ForEach-Object { @{ Type = $_.Type; Rule = $_ } } | Invoke-ThemisRule
 
 The schema is in
 [`Schema/ThemisPolicy.schema.json`](Schema/ThemisPolicy.schema.json) and there are small example
-policies in [`Examples/`](Examples/).
+policies in [`examples/`](examples/).
 
 A policy is code you run with administrator rights: only run policies you wrote or got from a source
 you trust, and keep them where only administrators can edit them. Every rule is checked before it
@@ -406,12 +407,37 @@ Every changed rule is read again after Enforce: `Verified` is `$true` when the c
 not (a policy or a protection may undo it, or it needs a restart). `RequiresRestart` says whether the change needs
 a restart, and `Restorable` whether the provider returned how to undo it.
 
+## What it does not do
+
+- It does not use Desired State Configuration: there is no Local Configuration Manager and no pull server. You run a
+  policy, read the result and, if you choose, Enforce it rule by rule.
+- It does not change the machine by itself. Only `Invoke-ThemisPolicy -Mode Enforce` (or `Restore-ThemisBackup`)
+  writes, and every Enforce run saves the previous values first.
+- It runs on Windows only, with PowerShell 7 (Core edition). Windows PowerShell 5.1 is not supported.
+
+## How it compares
+
+Other modules for Windows hardening and compliance are listed below. We have **not** verified every feature of each one
+against its documentation, so this table names what to compare; it does not say what the others lack.
+
+| Module | Gallery page | What to compare |
+|---|---|---|
+| PowerSTIG | [powershellgallery.com/packages/PowerSTIG](https://www.powershellgallery.com/packages/PowerSTIG) | How a STIG baseline is applied and reported, and whether it needs DSC |
+| PSRule | [powershellgallery.com/packages/PSRule](https://www.powershellgallery.com/packages/PSRule) | Rules written as code (PowerShell) against Windows and other targets |
+
+What ThemisRules offers: baselines as JSON policies, facts read from the machine for conditions, Enforce with backups
+to undo it, exceptions with an end date, and reports with a score. Dates of this comparison: 2026-12-05.
+
 ## Development
 
 ```powershell
 ./build.ps1 -InstallDependencies   # once: Pester 5 and PSScriptAnalyzer
 ./build.ps1                        # analysis + tests + build into output/ThemisRules
+./build.ps1 -ExcludeTag Slow       # quick local run: the Slow tests run in pull requests and nightly
 ```
+
+Each test file is tagged `CrossPlatform`, `Windows` or `Slow` (more than about two seconds, or disk, registry or
+network). `build.ps1` prints the ten slowest tests and fails when one takes more than 10 seconds.
 
 The repository follows the layout of the [Sampler](https://github.com/gaelcolas/Sampler) module
 template: the package is built from the runtime files only, and the QA tests check that every

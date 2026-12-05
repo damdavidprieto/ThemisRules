@@ -1,13 +1,13 @@
-﻿# Facts about the machine: the built-in readers, their helpers, the signature cache and the service program.
+# Facts about the machine: the built-in readers, their helpers, the signature cache and the service program.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
     $script:onWindows = [bool]$IsWindows
     # Several tests here mock the readers. A background runspace runs the real readers, so the parallel reads are off in this file.
     InModuleScope ThemisRules { $script:ThemisParallelFactReads = $false }
 }
 
-Describe 'Get-ThemisFact' {
+Describe 'Get-ThemisFact' -Tag 'Windows', 'Slow' {
     It 'lists every built-in fact with its source and description' {
         $list = @(Get-ThemisFact -ListAvailable)
         $list.Count | Should -BeGreaterThan 35
@@ -36,7 +36,7 @@ Describe 'Get-ThemisFact' {
     }
 }
 
-Describe 'Fact helpers' {
+Describe 'Fact helpers' -Tag 'Windows', 'Slow' {
     It 'decodes the state of an antivirus' {
         InModuleScope ThemisRules {
             $on = ConvertFrom-ThemisAntivirusState -Name 'AV' -ProductState 0x61100
@@ -71,7 +71,7 @@ Describe 'Fact helpers' {
     }
 }
 
-Describe 'Facts read by the rules' {
+Describe 'Facts read by the rules' -Tag 'Windows', 'Slow' {
     BeforeEach {
         Mock -ModuleName ThemisRules Read-ThemisFirmwareFact { @{ SecureBootOn = $true; UefiFirmware = $true } }
         Mock -ModuleName ThemisRules Read-ThemisOSFact { @{ OSBuild = 26100 } }
@@ -104,7 +104,7 @@ Describe 'Facts read by the rules' {
     }
 }
 
-Describe 'Antivirus facts' {
+Describe 'Antivirus facts' -Tag 'Windows', 'Slow' {
     It 'lists every antivirus as an object and gives a documented Defender mode' {
         Mock -ModuleName ThemisRules Get-CimInstance {
             @([pscustomobject]@{ displayName = 'Windows Defender'; productState = 0x60100 }, [pscustomobject]@{ displayName = 'Other AV'; productState = 0x61100 })
@@ -127,7 +127,7 @@ Describe 'Antivirus facts' {
     }
 }
 
-Describe 'Console user, drivers and root certificates' {
+Describe 'Console user, drivers and root certificates' -Tag 'Windows', 'Slow' {
     It 'tells whether the account at the screen is an administrator when it is not the one of the session' -Skip:(-not $IsWindows) {
         Mock -ModuleName ThemisRules Get-CimInstance { [pscustomobject]@{ UserName = 'NT AUTHORITY\SYSTEM' } } -ParameterFilter { $ClassName -eq 'Win32_ComputerSystem' }
         Mock -ModuleName ThemisRules Get-ThemisLocalGroupMemberSid { , @('S-1-5-18') }
@@ -164,7 +164,7 @@ Describe 'Console user, drivers and root certificates' {
     }
 }
 
-Describe 'Get-ThemisServiceProgram' {
+Describe 'Get-ThemisServiceProgram' -Tag 'Windows', 'Slow' {
     It 'returns the program of <Line>' -TestCases @(
         @{ Line = '"C:\Program Files\App\svc.exe" -run'; Expected = 'C:\Program Files\App\svc.exe' }
         @{ Line = 'C:\Program Files\App\svc.exe -run'; Expected = 'C:\Program Files\App\svc.exe' }
@@ -178,7 +178,7 @@ Describe 'Get-ThemisServiceProgram' {
     }
 }
 
-Describe 'Signature cache' {
+Describe 'Signature cache' -Tag 'Windows', 'Slow' {
     BeforeEach {
         InModuleScope ThemisRules { $script:ThemisSignatureCache = @{ 'c:\app\svc.exe|100|638000000000000000' = 'Valid'; 'c:\app\bad.exe|5|638000000000000001' = 'NotSigned' } }
         $script:file = Join-Path $TestDrive 'signatures.json'
@@ -204,7 +204,7 @@ Describe 'Signature cache' {
     }
 }
 
-Describe 'BitLocker fact' {
+Describe 'BitLocker fact' -Tag 'Windows', 'Slow' {
     It 'trusts the BitLocker volume over the shell value, which can say off in an elevated session of another account' {
         InModuleScope ThemisRules {
             Resolve-ThemisBitLockerState -ShellState $false -Volume ([pscustomobject]@{ ProtectionStatus = 'On' }) | Should -BeTrue
@@ -220,7 +220,7 @@ Describe 'BitLocker fact' {
     }
 }
 
-Describe 'BitLocker shell value: unknown is not off' {
+Describe 'BitLocker shell value: unknown is not off' -Tag 'Windows', 'Slow' {
     It 'maps on and off values, and treats any other value as unknown' {
         InModuleScope ThemisRules {
             ConvertTo-ThemisBitLockerShellState -Value 1 | Should -BeTrue

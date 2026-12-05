@@ -1,8 +1,10 @@
 name: CI
 
-# The other repositories (HermesConsoleUI, ArgosCCF) use this same layout. Only the env block and the OS matrix
-# differ: ThemisRules manages the Windows registry and services, so it runs on Windows only.
-#  - PowerShell 7 on Windows: analysis, tests and build (build.ps1).
+# The same skeleton as the other modules in the family (ArgosCCF, HermesConsoleUI). ThemisRules manages the Windows
+# registry and services, so every job runs on Windows only.
+#  - test: analysis, tests and build with build.ps1. A push to main skips the Slow tests; a pull request and the nightly run do not.
+#  - package-check: the package holds only runtime files, and every exported command of the manifest is in it.
+#  - install-check: Install-PSResource from a local repository, then the commands load with no Import-Module.
 # The test tools (Pester and PSScriptAnalyzer) have pinned versions in env and are cached per version: a new
 # version is a deliberate change here, and it changes the cache key.
 
@@ -11,6 +13,9 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  schedule:
+    # Nightly, with the Slow tests on: they do not run on every push.
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,23 +28,19 @@ concurrency:
 
 env:
   MODULE_NAME: ThemisRules
-  TESTS_PATH: ./Tests
+  TESTS_PATH: ./tests
   # Pinned test tools: the versions the tests were run with.
   PESTER_VERSION: 5.9.1
   PSSCRIPTANALYZER_VERSION: 1.25.0
 
 jobs:
   test:
-    name: PowerShell 7 on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    # A hung runner fails here instead of running for GitHub's 6-hour default.
+    name: Analyze, test and build (PowerShell 7, Windows)
+    runs-on: windows-latest
+    # A hung runner fails here instead of running for GitHub's 6-hour default. A job should take under 90 seconds of tests.
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
       - name: Restore test tools (PowerShell 7)
         id: tools
@@ -59,19 +60,45 @@ jobs:
 
       - name: Analyze, test and build
         shell: pwsh
+        env:
+          # A push to main leaves the Slow tests to the pull request and the nightly run.
+          EXCLUDE_ARGS: ${{ github.event_name == 'push' && '-ExcludeTag Slow' || '' }}
         run: |
           # Load the pinned versions first: otherwise PowerShell loads the newest copy found on the runner.
           Import-Module Pester -RequiredVersion $env:PESTER_VERSION
           Import-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION
-          # The analysis runs once, in the QA tests: they check the same files with the same settings.
-          ./build.ps1 -SkipAnalysis
+          $buildArgs = @{ TestResultPath = 'test-results/pester.xml' }
+          if ($env:EXCLUDE_ARGS) { $buildArgs.ExcludeTag = @('Slow') }
+          ./build.ps1 @buildArgs
 
-      - name: Publish dry run to a local repository
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/pester.xml
+          if-no-files-found: ignore
+
+  package-check:
+    name: Package check (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the package without the tests
+        shell: pwsh
+        run: ./build.ps1 -SkipAnalysis -SkipTests
+
+      - name: Publish to a local repository and check the package
         shell: pwsh
         run: |
           # What the Gallery would receive: publish the built folder to a local repository, then check the package
-          # holds only runtime files. The same check the publish workflow relies on.
+          # holds only runtime files, and that it exports every command the manifest lists.
           $ErrorActionPreference = 'Stop'
+          $manifest = Import-PowerShellDataFile "./output/$env:MODULE_NAME/$env:MODULE_NAME.psd1"
+          $expected = @($manifest.FunctionsToExport).Count
           $repo = Join-Path $env:RUNNER_TEMP 'localrepo'
           New-Item -ItemType Directory -Path $repo -Force | Out-Null
           Register-PSResourceRepository -Name LocalRepo -Uri $repo -Trusted
@@ -81,5 +108,35 @@ jobs:
           if (-not $package) { throw 'The local repository has no package' }
           $entries = [IO.Compression.ZipFile]::OpenRead($package.FullName).Entries.FullName
           if ($entries -match '^(\.git|\.github|tests|docs|examples|logs|output)/') { throw 'Package contains repository-only files' }
-          "Package $($package.Name): $($entries.Count) entries"
+          Import-Module "./output/$env:MODULE_NAME" -Force
+          $exported = @(Get-Command -Module $env:MODULE_NAME -CommandType Function).Count
+          if ($exported -ne $expected) { throw "The manifest lists $expected commands and the module exports $exported" }
+          "Package $($package.Name): $($entries.Count) entries, $exported commands"
 
+  install-check:
+    name: Install check (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the package without the tests
+        shell: pwsh
+        run: ./build.ps1 -SkipAnalysis -SkipTests
+
+      - name: Install from a local repository and load with no Import-Module
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Import-PowerShellDataFile "./output/$env:MODULE_NAME/$env:MODULE_NAME.psd1"
+          $expected = @($manifest.FunctionsToExport).Count
+          $repo = Join-Path $env:RUNNER_TEMP 'installrepo'
+          New-Item -ItemType Directory -Path $repo -Force | Out-Null
+          Register-PSResourceRepository -Name InstallRepo -Uri $repo -Trusted
+          Publish-PSResource -Path "./output/$env:MODULE_NAME" -Repository InstallRepo
+          Install-PSResource -Name $env:MODULE_NAME -Repository InstallRepo -Scope CurrentUser -TrustRepository
+          # A new process: the module must load by itself when one of its commands is called.
+          $check = "`$n = @(Get-Command -Module $env:MODULE_NAME -CommandType Function).Count; if (`$n -ne $expected) { throw ""Expected $expected commands, found `$n"" }; `"Loaded `$n commands`""
+          pwsh -NoProfile -Command $check
+          if ($LASTEXITCODE -ne 0) { throw 'The installed module did not load its commands' }

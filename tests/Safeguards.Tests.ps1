@@ -1,5 +1,5 @@
-﻿BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 
     function New-TestPolicy([string]$Path, [System.Collections.IDictionary]$Content) {
         $Content | ConvertTo-Json -Depth 6 | Set-Content -Path $Path
@@ -7,7 +7,7 @@
     }
 }
 
-Describe 'Verified and RequiresRestart' -Skip:(-not $IsWindows) {
+Describe 'Verified and RequiresRestart' -Skip:(-not $IsWindows) -Tag 'Windows' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisSafe' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisSafe' -Name 'Level' -Value 1 -PropertyType DWord -Force | Out-Null
@@ -42,7 +42,7 @@ Describe 'Verified and RequiresRestart' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Invoke-ThemisPolicy -RollbackOnFailure' -Skip:(-not $IsWindows) {
+Describe 'Invoke-ThemisPolicy -RollbackOnFailure' -Skip:(-not $IsWindows) -Tag 'Windows' {
     It 'undoes the changes of the run when a later rule fails, and stops' {
         New-Item -Path 'TestRegistry:\ThemisAtomic' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisAtomic' -Name 'A' -Value 1 -PropertyType DWord -Force | Out-Null
@@ -63,7 +63,7 @@ Describe 'Invoke-ThemisPolicy -RollbackOnFailure' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Test-ThemisPolicy and -Strict' {
+Describe 'Test-ThemisPolicy and -Strict' -Tag 'Windows' {
     It 'finds unknown fields with a hint, missing required fields and sections without a provider' {
         $policy = New-TestPolicy -Path (Join-Path $TestDrive 'typo.json') -Content @{
             Meta          = @{ Name = 'typo' }
@@ -91,7 +91,7 @@ Describe 'Test-ThemisPolicy and -Strict' {
     }
 }
 
-Describe 'Backup content hash' -Skip:(-not $IsWindows) {
+Describe 'Backup content hash' -Skip:(-not $IsWindows) -Tag 'Windows' {
     It 'refuses to restore a backup that was edited after it was saved' {
         # Without elevation: elevated (as in CI) the temporary folder is refused earlier, for being writable by users.
         Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
@@ -112,7 +112,7 @@ Describe 'Backup content hash' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Compare-ThemisResult' {
+Describe 'Compare-ThemisResult' -Tag 'Windows' {
     It 'reports drifted, fixed, added and removed rules' {
         $mk = { param($id, $ok) [pscustomobject]@{ ID = $id; Type = 'Registry'; Name = $id; Status = $(if ($ok) { 'Compliant' } else { 'Non-Compliant' }); IsCompliant = $ok; Reason = '' } }
         $before = @((& $mk 'A' $true), (& $mk 'B' $false), (& $mk 'C' $true), (& $mk 'D' $true))

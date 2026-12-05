@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-05
+
+No change to the commands, their parameters or their results. Tooling, repository layout and documentation only.
+
+### Changed
+- Folders in lowercase: `tests/` (was `Tests/`) and `examples/` (was `Examples/`).
+- `build.ps1` takes `-SkipBuild`, `-TestTag`, `-ExcludeTag` and `-TestResultPath` (NUnit XML). It prints the ten slowest tests and fails when one takes more than 10 seconds.
+- The tests are tagged `CrossPlatform`, `Windows` or `Slow`. The Slow tests run in pull requests and in a nightly job, not on every push to `main`.
+- Each test file imports the module once, in `BeforeAll`, without `-Force`.
+- CI: the same skeleton as the other modules (concurrency, timeouts, pinned test tools in the cache). It has three jobs, all on Windows: `test`, `package-check` (the package holds only runtime files and exports the commands the manifest lists) and `install-check` (install from a local repository, the commands load without `Import-Module`).
+- `.github/`: issue templates (bug, feature, security, with the private advisory link), pull request template, code of conduct, and monthly grouped Dependabot updates.
+- The manifest sets `RequireLicenseAcceptance = $false`.
+- README: download badge, what the module does not do, and a comparison with other Gallery modules, without download figures and without claims about the others that were not checked.
+
 ## [3.4.0] - 2026-12-05
 
 ### Added

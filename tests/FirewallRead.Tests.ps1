@@ -1,10 +1,10 @@
-﻿# Reading the ThemisRules firewall rules: one CIM query per run, and the program through CIM.
+# Reading the ThemisRules firewall rules: one CIM query per run, and the program through CIM.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'Reading ThemisRules firewall rules' {
+Describe 'Reading ThemisRules firewall rules' -Tag 'Windows' {
     BeforeEach {
         InModuleScope ThemisRules { $script:ThemisRunCache = @{} }
         Mock -ModuleName ThemisRules Get-CimInstance {
@@ -39,7 +39,7 @@ Describe 'Reading ThemisRules firewall rules' {
     }
 }
 
-Describe 'Firewall values from CIM' {
+Describe 'Firewall values from CIM' -Tag 'Windows' {
     It 'gives the names of the numbers CIM uses, and keeps text as it is' {
         InModuleScope ThemisRules {
             ConvertTo-ThemisFirewallValue -Value ([uint16]2) -Names @{ '1' = 'Inbound'; '2' = 'Outbound' } | Should -Be 'Outbound'

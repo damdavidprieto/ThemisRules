@@ -1,10 +1,10 @@
-﻿BeforeAll {
+BeforeAll {
     $manifestPath = Join-Path $PSScriptRoot '../ThemisRules.psd1'
     $manifest = Import-PowerShellDataFile -Path $manifestPath
     $module = Import-Module $manifestPath -Force -PassThru
 }
 
-Describe 'ThemisRules manifest' {
+Describe 'ThemisRules manifest' -Tag 'Windows' {
     It 'targets PowerShell 7 only' {
         [version]$manifest.PowerShellVersion | Should -Be ([version]'7.0')
         $manifest.CompatiblePSEditions | Should -Be @('Core')
