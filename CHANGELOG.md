@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-05
+
+### Added
+- `KernelStackProtection` fact (boolean, `$null` when it cannot be read; no elevation needed): kernel-mode hardware-enforced stack protection is running. It is read from the same Device Guard instance as `VbsRunning`, `HvciRunning` and `CredentialGuardRunning`, so the instance is read once. Minor version: a new fact, backward compatible.
+
 ## [3.2.0] - 2026-12-05
 
 ### Added
