@@ -60,6 +60,10 @@ $script:ThemisFactCatalog = [ordered]@{
     AddedRootCertificates   = @{ Source = 'RootCertificates'; Description = 'Root certificates added by a person or a program, outside those of Windows, as objects with Store, Thumbprint, Name, Subject, NotAfter and Antivirus.' }
     NoAddedRootCerts        = @{ Source = 'RootCertificates'; Description = 'No root certificate was added, apart from those of an antivirus.' }
     PhysicalDisks           = @{ Source = 'Disks'; Description = 'Physical disks without virtual ones, as objects with Id (a hash of the disk GUID or MBR signature), Model, Size, Bus, External, Slot and Volumes. No serial numbers.' }
+    DeviceModel             = @{ Source = 'OS'; Description = 'Manufacturer and model of the computer, such as LENOVO 20XW, trimmed.' }
+    LastBootTime            = @{ Source = 'Boot'; Description = 'When the computer last started (local time).' }
+    Volumes                 = @{ Source = 'Volumes'; Description = 'Volumes with a drive letter, as objects with DriveLetter (E:), DeviceID, FileSystem, IsSystem and Encrypted (BitLocker protection on). Encrypted is $null when it cannot be read: without elevation, only for the account of the session through Explorer.' }
+    KeyboardDevices         = @{ Source = 'Keyboards'; Description = 'Connected keyboards, as objects with Name and DeviceID.' }
 }
 
 # Drivers of tuning and monitoring tools that read and write physical memory, ports or CPU registers from the kernel.
@@ -107,6 +111,9 @@ function Read-ThemisFactSource {
             'Console' { Read-ThemisConsoleFact }
             'RootCertificates' { Read-ThemisRootCertificatesFact }
             'Disks' { Read-ThemisDiskFact }
+            'Boot' { Read-ThemisBootFact }
+            'Volumes' { Read-ThemisVolumesFact }
+            'Keyboards' { Read-ThemisKeyboardFact }
             default { throw "Unknown fact source '$Source'." }
         }
         if ($facts -isnot [hashtable]) { $facts = @($facts | Where-Object { $_ -is [hashtable] }) | Select-Object -Last 1 }

@@ -27,7 +27,97 @@ function Read-ThemisOSFact {
         UserIsAdministrator = $admin
         DomainJoined        = Invoke-ThemisSafe { [bool]$cs.PartOfDomain }
         IsLaptop            = Invoke-ThemisSafe { [bool]@(Get-CimInstance -ClassName Win32_Battery -ErrorAction Stop).Count }
+        # The same Win32_ComputerSystem instance as DomainJoined: one query for both.
+        DeviceModel         = Invoke-ThemisSafe { $text = "$($cs.Manufacturer) $($cs.Model)" -replace '\s+', ' '; $text = $text.Trim(); if ($text) { $text } }
     }
+}
+
+function Read-ThemisBootFact {
+    <#
+    .SYNOPSIS
+        The LastBootTime fact, from Win32_OperatingSystem.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+    # CIM returns the boot time already in local time.
+    return @{ LastBootTime = Invoke-ThemisSafe { (Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime } }
+}
+
+function Read-ThemisKeyboardFact {
+    <#
+    .SYNOPSIS
+        The KeyboardDevices fact: the keyboards connected now. An empty list when there are none, $null when they cannot be read.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+    $keyboards = $null
+    try {
+        $keyboards = @(Get-CimInstance -ClassName Win32_PnPEntity -Filter "PNPClass='Keyboard'" -ErrorAction Stop | ForEach-Object {
+                [pscustomobject]@{ Name = "$($_.Name)"; DeviceID = "$($_.DeviceID)" }
+            })
+    }
+    catch { $keyboards = $null }
+    return @{ KeyboardDevices = $keyboards }
+}
+
+function Get-ThemisVolumeShellProtection {
+    <#
+    .SYNOPSIS
+        BitLocker protection of a volume as Explorer shows it: 1 when on. Works without elevation, for the account of the session only.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][string]$Root)
+    try {
+        $shell = New-Object -ComObject Shell.Application
+        return $shell.NameSpace($Root).Self.ExtendedProperty('System.Volume.BitLockerProtection')
+    }
+    catch { return $null }
+}
+
+function Read-ThemisVolumesFact {
+    <#
+    .SYNOPSIS
+        The Volumes fact: the volumes with a drive letter, and whether BitLocker protection is on.
+    .DESCRIPTION
+        Elevated, Win32_EncryptableVolume answers for every volume. Without elevation it does not, so each volume is asked
+        to Explorer, which only knows the account of the session: a volume it does not answer for is $null.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+    $volumes = $null
+    try {
+        $volumes = @(Get-CimInstance -ClassName Win32_Volume -Property DriveLetter, DeviceID, FileSystem, BootVolume -ErrorAction Stop | Where-Object DriveLetter)
+    }
+    catch { return @{ Volumes = $null } }
+
+    # Elevated: the protection status of every encryptable volume, read once.
+    $protected = @{}
+    $answered = $false
+    if (Test-ThemisElevated) {
+        try {
+            $rows = @(Get-CimInstance -Namespace 'root/CIMV2/Security/MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -Property DriveLetter, ProtectionStatus -ErrorAction Stop)
+            foreach ($row in $rows) { $protected["$($row.DriveLetter)"] = ($row.ProtectionStatus -eq 1) }
+            $answered = $true
+        }
+        catch { $answered = $false }
+    }
+
+    $result = foreach ($volume in $volumes) {
+        $letter = "$($volume.DriveLetter)"
+        if ($answered) { $encrypted = [bool]$protected[$letter] }
+        else {
+            $value = Get-ThemisVolumeShellProtection -Root "$letter\"
+            $encrypted = if ($null -eq $value) { $null } else { $value -eq 1 }
+        }
+        [pscustomobject]@{
+            DriveLetter = $letter; DeviceID = "$($volume.DeviceID)"; FileSystem = "$($volume.FileSystem)"
+            IsSystem = [bool]$volume.BootVolume; Encrypted = $encrypted
+        }
+    }
+    return @{ Volumes = @($result) }
 }
 
 function Read-ThemisFirmwareFact {
