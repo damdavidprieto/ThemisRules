@@ -7,8 +7,11 @@
         Pass the results of an earlier run (for example the Enforce run, or an audit saved as JSON) and those of
         a later audit. Each rule whose IsCompliant differs is returned with ID, Type, Name, Change ('Drifted' when
         it was compliant and no longer is, 'Fixed' when it was not and now is), Before and After (the status in
-        each run) and Reason (from the later run). Rules that are only in one of the runs are reported with Change
-        'Added' or 'Removed'. Use it to see what someone or something changed after you applied a policy.
+        each run), Reason (from the later run) and Exception (the accepted deviation of the rule, when there was one).
+        Rules that are only in one of the runs are reported with Change 'Added' or 'Removed'. A rule that was Excepted
+        and is not any more is reported with Change 'ExceptionExpired' when its exception's last day is before the
+        later run, and 'ExceptionRemoved' otherwise. Use it to see what someone or something changed after you
+        applied a policy.
 
     .PARAMETER Reference
         Results of the earlier run.
@@ -43,17 +46,23 @@
         $seen[$id] = $true
         $old = $before[$id]
         $change = $null
+        $exception = $r.Exception
         if (-not $old) { $change = 'Added' }
         elseif ([bool]$old.IsCompliant -and -not [bool]$r.IsCompliant) { $change = 'Drifted' }
         elseif (-not [bool]$old.IsCompliant -and [bool]$r.IsCompliant) { $change = 'Fixed' }
+        # Excepted is not compliant either: when the exception ends, the compliance does not change, only the status does.
+        elseif ("$($old.Status)" -eq 'Excepted' -and "$($r.Status)" -ne 'Excepted') {
+            $change = if (Test-ThemisExceptionExpired -Exception $old.Exception -RunTimestamp "$($r.Timestamp)") { 'ExceptionExpired' } else { 'ExceptionRemoved' }
+            $exception = $old.Exception
+        }
         if ($change) {
-            $changes.Add([pscustomobject]@{ ID = $id; Type = $r.Type; Name = $r.Name; Change = $change; Before = $(if ($old) { $old.Status }); After = $r.Status; Reason = $r.Reason })
+            $changes.Add([pscustomobject]@{ ID = $id; Type = $r.Type; Name = $r.Name; Change = $change; Before = $(if ($old) { $old.Status }); After = $r.Status; Reason = $r.Reason; Exception = $exception })
         }
     }
     foreach ($id in $before.Keys | Sort-Object) {
         if ($seen.ContainsKey($id)) { continue }
         $old = $before[$id]
-        $changes.Add([pscustomobject]@{ ID = $id; Type = $old.Type; Name = $old.Name; Change = 'Removed'; Before = $old.Status; After = $null; Reason = '' })
+        $changes.Add([pscustomobject]@{ ID = $id; Type = $old.Type; Name = $old.Name; Change = 'Removed'; Before = $old.Status; After = $null; Reason = ''; Exception = $old.Exception })
     }
     if (-not $Path) { return @($changes) }
     Set-Content -LiteralPath $Path -Value (ConvertTo-ThemisComparisonHtml -Changes @($changes)) -Encoding UTF8
@@ -72,9 +81,9 @@ function ConvertTo-ThemisComparisonHtml {
     $encode = { param($value) [System.Net.WebUtility]::HtmlEncode("$value") }
     $count = @{}
     foreach ($c in $Changes) { $count[$c.Change] = 1 + [int]$count[$c.Change] }
-    $summary = (@('Drifted', 'Fixed', 'Added', 'Removed') | ForEach-Object { "$([int]$count[$_]) $_" }) -join ', '
+    $summary = (@('Drifted', 'Fixed', 'Added', 'Removed', 'ExceptionExpired', 'ExceptionRemoved') | ForEach-Object { "$([int]$count[$_]) $_" }) -join ', '
     $rows = foreach ($c in $Changes) {
-        $class = switch ($c.Change) { 'Drifted' { 'drifted' } 'Fixed' { 'fixed' } default { '' } }
+        $class = switch ($c.Change) { { $_ -in 'Drifted', 'ExceptionExpired' } { 'drifted' } 'Fixed' { 'fixed' } default { '' } }
         "<tr class='$class'><td>$(& $encode $c.ID)</td><td>$(& $encode $c.Name)</td><td>$(& $encode $c.Change)</td><td>$(& $encode $c.Before)</td><td>$(& $encode $c.After)</td><td>$(& $encode $c.Reason)</td></tr>"
     }
     return @"

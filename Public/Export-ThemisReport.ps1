@@ -31,6 +31,11 @@
         How to show Status and Severity values in the HTML report, for example @{ Compliant = 'Cumple'; High = 'Alta' }.
         The value itself is still used for the colours.
 
+    .PARAMETER ReasonLabels
+        The Reason text of each ReasonCode, in your language, for the HTML and CSV reports (JSON keeps the English one).
+        The text can hold {Name} placeholders for the values of ReasonData: for example @{ NonCompliant = 'Value {Actual} where {Expected} is asked' }.
+        A code without a label keeps the Reason the engine wrote. See the ReasonCode values in the README.
+
     .PARAMETER Columns
         The columns of the HTML table, in order: any property of the results, also ones you added (an explanation,
         how to fix it, a category). Defaults to ID, Type, Name, MacroLevel, Severity, Status and Reason.
@@ -78,6 +83,8 @@
 
         [hashtable]$ValueLabels = @{},
 
+        [hashtable]$ReasonLabels = @{},
+
         [ValidateNotNullOrEmpty()]
         [string[]]$Columns = @('ID', 'Type', 'Name', 'MacroLevel', 'Severity', 'Status', 'Reason'),
 
@@ -106,6 +113,8 @@
         $summary = Get-ThemisReportSummary -Results $results
         $parent = Split-Path -Path $Path -Parent
         if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+        # The reasons in your language are shown in the HTML and CSV reports; the JSON keeps the results as they are.
+        $shown = if ($ReasonLabels.Count -and $Format -ne 'Json') { @(ConvertTo-ThemisLabelledResult -Results $results -ReasonLabels $ReasonLabels) } else { $results }
 
         switch ($Format) {
             'Json' {
@@ -113,10 +122,10 @@
                     ConvertTo-Json -Depth 5 | Set-Content -Path $Path -Encoding UTF8
             }
             'Csv' {
-                ConvertTo-ThemisCsvSafe -Results $results | Export-Csv -Path $Path -NoTypeInformation -Encoding UTF8
+                ConvertTo-ThemisCsvSafe -Results $shown | Export-Csv -Path $Path -NoTypeInformation -Encoding UTF8
             }
             'Html' {
-                ConvertTo-ThemisHtmlReport -Results $results -Summary $summary -Title $Title -Language $Language -Labels $Labels -ValueLabels $ValueLabels -Columns $Columns -GroupBy $GroupBy |
+                ConvertTo-ThemisHtmlReport -Results $shown -Summary $summary -Title $Title -Language $Language -Labels $Labels -ValueLabels $ValueLabels -Columns $Columns -GroupBy $GroupBy |
                     Set-Content -Path $Path -Encoding UTF8
             }
         }
@@ -177,10 +186,41 @@ function ConvertTo-ThemisCsvSafe {
         $copy = [ordered]@{}
         foreach ($prop in $r.PSObject.Properties) {
             $value = $prop.Value
+            # Objects (the reason data, the exception) become JSON text, not the type name a spreadsheet would show.
+            if ($value -is [System.Collections.IDictionary] -or $value -is [System.Management.Automation.PSCustomObject]) { $value = ConvertTo-Json -InputObject $value -Compress -Depth 5 }
             if ($value -is [string] -and $value -match '^[=+\-@\t\r]') { $value = "'" + $value }
             $copy[$prop.Name] = $value
         }
         [PSCustomObject]$copy
+    }
+}
+
+function ConvertTo-ThemisLabelledResult {
+    <#
+    .SYNOPSIS
+        Copies of the results with their Reason replaced by the text given for their ReasonCode (-ReasonLabels).
+    .DESCRIPTION
+        A label may hold {Name} placeholders for the values of ReasonData (Actual, Expected, Name, Fact...). A placeholder
+        with no value is left empty. A code without a label keeps the Reason the engine wrote. The results themselves are not changed.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([AllowEmptyCollection()][object[]]$Results, [Parameter(Mandatory = $true)][hashtable]$ReasonLabels)
+
+    foreach ($r in $Results) {
+        $label = if ($r.ReasonCode -and $ReasonLabels.ContainsKey("$($r.ReasonCode)")) { "$($ReasonLabels["$($r.ReasonCode)"])" } else { $null }
+        if (-not $label) { $r; continue }
+        $data = $r.ReasonData
+        $text = [regex]::Replace($label, '\{(\w+)\}', [System.Text.RegularExpressions.MatchEvaluator]{
+                param($match)
+                $name = $match.Groups[1].Value
+                $value = if ($data -is [System.Collections.IDictionary] -and $data.Contains($name)) { $data[$name] } else { $null }
+                (@($value) | Where-Object { $null -ne $_ }) -join ', '
+            })
+        $copy = [ordered]@{}
+        foreach ($prop in $r.PSObject.Properties) { $copy[$prop.Name] = $prop.Value }
+        $copy['Reason'] = $text
+        [pscustomobject]$copy
     }
 }
 

@@ -150,6 +150,8 @@
             Status          = $res.Status
             IsCompliant     = $res.IsCompliant
             Reason          = $res.Reason
+            ReasonCode      = $res.ReasonCode
+            ReasonData      = $res.ReasonData
             Actual          = $res.Actual
             Data            = $res.Data
             Previous        = @($res.Previous)

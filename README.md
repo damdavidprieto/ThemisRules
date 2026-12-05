@@ -212,6 +212,10 @@ Get-ThemisFact -ListAvailable | Format-Table Name, Description
 A fact that cannot be read (it needs elevation, or this Windows does not have it) is `$null`: a check on it is
 `Unknown`.
 
+When a slow source is among those to read (Services, Updates), the slowest one is read in the calling process and the others
+in up to four background runspaces, each with its own copy of the module. Each source is still read once per run, and the
+values are the same as when they are read one by one.
+
 ### Service signatures
 
 `UnsignedSystemServices` checks the signature of the program of each service that runs as SYSTEM, and keeps the
@@ -239,6 +243,21 @@ A rule with a valid exception that does not comply is `Excepted` (its reason say
 leaves it as it is, and reports leave it out of the scores. After `Until` the exception is ignored, with a
 warning, and the rule counts again. A rule whose dependency is not applicable, failed, or in Enforce mode is still not
 compliant is `Skipped`, so a setting is never applied half way.
+
+The exceptions can also be objects in memory, for example `-Exceptions @([pscustomobject]@{ ID = 'WIN-SVC-005'; Reason = '...'; Owner = 'IT'; Until = [datetime]'2027-06-30' })`:
+`Until` is a date or text in the form `yyyy-MM-dd`.
+
+### Policies built in memory
+
+A tool that builds its policy does not need a file: pass it with `-InputObject`. It is read the way its JSON file would be,
+so `-Strict`, `DependsOn`, exceptions and backups work the same way:
+
+```powershell
+$policy = @{ Meta = @{ Name = 'Mine'; Version = '1.0.0' }; ServiceRules = @(@{ ID = 'SVC-1'; Name = 'Spooler'; StartupType = 'Disabled' }) }
+Invoke-ThemisPolicy -InputObject $policy -Strict -OnProgress { param($Rule, $Index, $Total) Write-Progress -Activity 'Auditing' -PercentComplete (100 * $Index / $Total) }
+```
+
+`-OnProgress` is called before each rule with the rule, its position and the total. What it outputs is not added to the results.
 
 ### One rule at a time
 
@@ -325,6 +344,9 @@ wherever it is.
 changes of that run are undone, newest first, the remaining rules are not run, and the undone results get
 `RolledBack = $true`.
 
+`-BackupMeta` saves your own data with the backup, for example `-BackupMeta @{ Label = 'Before the update'; Level = 'L1' }`,
+under `Meta.Custom`. `Get-ThemisBackup` shows it as `Custom`, and it is part of `Meta.ContentHash`: an edited copy is refused.
+
 To see what changed after you applied a policy, compare the two runs:
 
 ```powershell
@@ -332,6 +354,9 @@ $applied = Invoke-ThemisPolicy -PolicyPath .\policy.json -Mode Enforce
 Compare-ThemisResult -Reference $applied -Difference (Invoke-ThemisPolicy -PolicyPath .\policy.json) |
     Where-Object Change -eq 'Drifted'
 ```
+
+`Change` is `Drifted`, `Fixed`, `Added` or `Removed`, or, for a rule whose accepted deviation ended, `ExceptionExpired`
+(its last day has passed) or `ExceptionRemoved` (it was taken out before). `Exception` holds the deviation.
 
 ## Results
 
@@ -349,7 +374,21 @@ Reason      : MinimumPasswordLength is 8; required: 14 or more.
 Actual      : 8
 ```
 
-Every result has `Severity`, `References` and `Exception`. `Export-ThemisReport` gives the compliance score, a
+Every result has `Severity`, `References` and `Exception`.
+
+`ReasonCode` is a stable code for why the rule has its status, and `ReasonData` has the values behind it: `Actual` (the value
+read), `Expected` (the value the rule asks for, when it has one), `ID` and `Name`, and more for some codes. `Reason` is the
+English text and does not change. The code is the status without hyphens (`Non-Compliant` gives `NonCompliant`), except for these:
+
+- `Fixed.NotVerified`: the change was made, but reading it again does not show it yet.
+- `Excepted`: `ReasonData.Code` is the code the rule had, with `ExceptionReason`, `Owner` and `Until`.
+- `NotApplicable.Condition`: `ReasonData.Fact`, `Expected` and `Actual` are the condition and the value of the fact.
+- `Skipped.Dependency`: `ReasonData.DependsOn` and `DependencyStatus`.
+
+`-ReasonLabels` of `Export-ThemisReport` gives the text of a code in your language, with the values filled in:
+`-ReasonLabels @{ Manual = 'Revisar {Fact}: es {Actual}, debe ser {Expected}' }`. The JSON report keeps the English reasons.
+
+`Export-ThemisReport` gives the compliance score, a
 score weighted by severity (Low 1, Medium 2, High 3, Critical 4) and the rules that do not comply by severity.
 
 `Export-ThemisReport -Format Html` can be in another language and have its own columns: `-Title`, `-Language` (the `lang` attribute of the page), `-Labels` (the texts of the page, by key), `-ValueLabels` (how the `Status` and `Severity` values are shown, for example `@{ Compliant = 'Cumple' }`) and `-Columns` (any property of the results, your own included). Every value is still encoded.

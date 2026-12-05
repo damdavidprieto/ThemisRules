@@ -55,6 +55,7 @@
     }
     # Each call reads the machine again.
     $script:ThemisRunCache = @{}
+    Initialize-ThemisFactCache -Sources @($wanted | ForEach-Object { $script:ThemisFactCatalog[$_].Source })
     $out = [ordered]@{}
     foreach ($fact in $wanted) { $out[$fact] = (Read-ThemisFactSource -Source $script:ThemisFactCatalog[$fact].Source)[$fact] }
     return [pscustomobject]$out

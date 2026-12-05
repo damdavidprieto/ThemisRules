@@ -132,12 +132,101 @@ function Get-ThemisFactName {
     return [string[]]@($names | Where-Object { $_ } | Select-Object -Unique)
 }
 
+# Several sources can be read at the same time (see Initialize-ThemisFactCache). Tests that replace a reader with a
+# mock turn it off: a background runspace runs the real readers, not the mock.
+$script:ThemisParallelFactReads = $true
+$script:ThemisFactThreads = 4
+# The sources that take seconds, slowest first: Services checks the signature of each service program, Updates queries the installed updates.
+$script:ThemisSlowFactSources = 'Services', 'Updates'
+
+function Initialize-ThemisFactCache {
+    <#
+    .SYNOPSIS
+        Reads the fact sources that are not in the run cache yet, several at the same time when one of them is slow.
+    .DESCRIPTION
+        Every source is read once per run: the results go to the run cache, which Read-ThemisFactSource finds. The slowest
+        pending source (Services, then Updates) is read in this runspace while the others run in a pool of runspaces, each
+        with its own copy of this module. Starting a runspace costs about half a second (it imports the module), so with no slow source
+        among those to read, they are read one by one. Console reads OS, so the two are read together. A source that fails in
+        a background runspace is not cached: it is read here when it is needed, as it was before, and its error is raised here.
+    #>
+    [CmdletBinding()]
+    param([string[]]$Sources)
+
+    $pending = @($Sources | Where-Object { $_ -and -not $script:ThemisRunCache.ContainsKey("Facts:$_") } | Select-Object -Unique)
+    if ($pending.Count -lt 2 -or -not $script:ThemisParallelFactReads -or -not $IsWindows) { return }
+    # The slowest pending source is read here, the others in the background. The list is slowest first.
+    $here = $script:ThemisSlowFactSources | Where-Object { $_ -in $pending } | Select-Object -First 1
+    if (-not $here) { return }
+    $background = @($pending | Where-Object { $_ -ne $here })
+    if (-not $background.Count) { return }
+
+    # The groups read in the background: one group per source, except OS and Console, which are one group.
+    $groups = [System.Collections.Generic.List[string[]]]::new()
+    foreach ($name in $background) {
+        if ($name -notin 'OS', 'Console') { $groups.Add([string[]]@($name)) }
+    }
+    if ('Console' -in $background) { $groups.Add([string[]]@('OS', 'Console')) }
+    elseif ('OS' -in $background) { $groups.Add([string[]]@('OS')) }
+
+    # Facts already cached are given to the runspaces, so a source is never read twice in one run.
+    $seed = @{}
+    foreach ($key in @($script:ThemisRunCache.Keys)) { if ("$key" -like 'Facts:*') { $seed[$key] = $script:ThemisRunCache[$key] } }
+    $signatures = @{}
+    foreach ($key in $script:ThemisSignatureCache.Keys) { $signatures[$key] = $script:ThemisSignatureCache[$key] }
+
+    $job = {
+        param($Group, $Seed, $Signatures, $ModulePath)
+        try {
+            if (-not (Get-Module -Name ThemisRules)) { Import-Module -Name $ModulePath -ErrorAction Stop }
+            & (Get-Module -Name ThemisRules) {
+                param($Group, $Seed, $Signatures)
+                $script:ThemisRunCache = @{}
+                foreach ($key in $Seed.Keys) { $script:ThemisRunCache[$key] = $Seed[$key] }
+                $script:ThemisSignatureCache = @{}
+                foreach ($key in $Signatures.Keys) { $script:ThemisSignatureCache[$key] = $Signatures[$key] }
+                foreach ($source in $Group) { $null = Read-ThemisFactSource -Source $source }
+                $facts = @{}
+                foreach ($source in $Group) { $facts[$source] = $script:ThemisRunCache["Facts:$source"] }
+                [pscustomobject]@{ Sources = @($Group); Facts = $facts; Signatures = $script:ThemisSignatureCache }
+            } $Group $Seed $Signatures
+        }
+        catch { [pscustomobject]@{ Sources = @($Group); Error = "$_" } }
+    }
+
+    $shells = [System.Collections.Generic.List[object]]::new()
+    $pool = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool(1, [math]::Min($script:ThemisFactThreads, [math]::Max(1, $groups.Count)))
+    $pool.Open()
+    try {
+        foreach ($group in $groups) {
+            $shell = [System.Management.Automation.PowerShell]::Create()
+            $shell.RunspacePool = $pool
+            $null = $shell.AddScript($job.ToString()).AddArgument($group).AddArgument($seed).AddArgument($signatures).AddArgument($ExecutionContext.SessionState.Module.Path)
+            $shells.Add([pscustomobject]@{ Shell = $shell; Async = $shell.BeginInvoke(); Group = $group })
+        }
+        $null = Read-ThemisFactSource -Source $here
+        foreach ($entry in $shells) {
+            $output = @($entry.Shell.EndInvoke($entry.Async) | Where-Object { $_ -is [pscustomobject] })
+            $result = $output | Select-Object -Last 1
+            if (-not $result -or $result.Error) { continue }
+            foreach ($source in $result.Sources) { $script:ThemisRunCache["Facts:$source"] = $result.Facts[$source] }
+            foreach ($key in $result.Signatures.Keys) { $script:ThemisSignatureCache[$key] = $result.Signatures[$key] }
+        }
+    }
+    finally {
+        foreach ($entry in $shells) { $entry.Shell.Dispose() }
+        $pool.Close()
+        $pool.Dispose()
+    }
+}
+
 function Resolve-ThemisFact {
     <#
     .SYNOPSIS
         The facts for a run: those the caller gave, plus the built-in facts the rules use and the caller did not give.
     .DESCRIPTION
-        Facts given by the caller always win. Only the sources of the missing facts are read, once per run.
+        Facts given by the caller always win. Only the sources of the missing facts are read, once per run, and
+        the slow ones at the same time (see Initialize-ThemisFactCache).
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -146,8 +235,9 @@ function Resolve-ThemisFact {
     if ($Facts -is [System.Collections.IDictionary]) { foreach ($k in $Facts.Keys) { $merged["$k"] = $Facts[$k] } }
     elseif ($Facts) { foreach ($p in $Facts.PSObject.Properties) { $merged[$p.Name] = $p.Value } }
     if ($NoCollection) { return $merged }
-    foreach ($name in Get-ThemisFactName -Rules $Rules) {
-        if ($merged.ContainsKey($name) -or -not $script:ThemisFactCatalog.Contains($name)) { continue }
+    $names = @(Get-ThemisFactName -Rules $Rules | Where-Object { -not $merged.ContainsKey($_) -and $script:ThemisFactCatalog.Contains($_) })
+    Initialize-ThemisFactCache -Sources @($names | ForEach-Object { $script:ThemisFactCatalog[$_].Source })
+    foreach ($name in $names) {
         $source = Read-ThemisFactSource -Source $script:ThemisFactCatalog[$name].Source
         $merged[$name] = $source[$name]
     }

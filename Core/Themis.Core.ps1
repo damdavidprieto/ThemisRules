@@ -63,7 +63,8 @@ function Invoke-ThemisPolicy {
         machine, once per run; -NoFactCollection turns that off.
         A rule named in -Exceptions that does not comply is Excepted, and Enforce leaves it as it is.
         Every result also has Severity (Low, Medium, High or Critical; Medium when the rule does not say),
-        References and Exception.
+        References, Exception, and ReasonCode and ReasonData: a stable code for why the rule has its status, and the
+        values behind it. The README lists the codes.
 
     .PARAMETER PolicyPath
         Path to the policy JSON file.
@@ -99,6 +100,20 @@ function Invoke-ThemisPolicy {
         Accepted deviations: a JSON file, or objects, with ID and Reason, and optionally Until (yyyy-MM-dd, the last
         day it is valid) and Owner. A rule with a valid exception that does not comply is Excepted instead of
         Non-Compliant, and Enforce does not change it. Expired exceptions are ignored with a warning.
+
+    .PARAMETER InputObject
+        A policy built in memory: a hashtable or an object with the same sections as the JSON file (Meta, ServiceRules...).
+        It is read the way its JSON would be, so DependsOn, Exceptions and the backups work the same. Use Test-ThemisPolicy
+        -InputObject to check it first.
+
+    .PARAMETER BackupMeta
+        Your own data (a hashtable or an object, such as @{ Label = 'Before update'; Level = 'L1' }) saved inside the
+        backup of an Enforce run under Meta.Custom. It is part of the backup's ContentHash, shown by Get-ThemisBackup as
+        Custom, and nothing else reads it.
+
+    .PARAMETER OnProgress
+        A script block called before each rule, with the rule, its position (1 to the total) and the total:
+        param($Rule, $Index, $Total). A user interface can show the progress with it; its output is not added to the results.
 
     .PARAMETER Strict
         Check the policy first with Test-ThemisPolicy and refuse to run it if it has problems, such as an
@@ -150,6 +165,9 @@ function Invoke-ThemisPolicy {
         [ValidatePattern('^[A-Za-z0-9._-]+$')]
         [string]$Baseline,
 
+        [Parameter(Mandatory = $true, ParameterSetName = 'Object')]
+        [object]$InputObject,
+
         [ValidateSet('Audit', 'Enforce')]
         [string]$Mode = 'Audit',
 
@@ -168,12 +186,23 @@ function Invoke-ThemisPolicy {
 
         [switch]$NoFactCollection,
 
-        [object]$Exceptions
+        [object]$Exceptions,
+
+        [object]$BackupMeta,
+
+        [scriptblock]$OnProgress
     )
 
     # 1. Initialize
     if ($script:ProviderCache.Count -eq 0) { Initialize-ThemisProviders }
     $script:ThemisRunCache = @{}
+    $inMemory = $PSCmdlet.ParameterSetName -eq 'Object'
+    if ($null -ne $BackupMeta -and $BackupMeta -isnot [System.Collections.IDictionary] -and $BackupMeta -isnot [pscustomobject]) {
+        Write-Error '[Themis] -BackupMeta takes a hashtable or an object.'
+        return $null
+    }
+    # Saved as JSON, the same form the backup file has.
+    $custom = if ($null -ne $BackupMeta) { $BackupMeta | ConvertTo-Json -Depth 10 | ConvertFrom-Json } else { $null }
 
     if ($PSCmdlet.ParameterSetName -eq 'Baseline') {
         $PolicyPath = Join-Path (Join-Path (Split-Path $PSScriptRoot -Parent) 'Baselines') "$Baseline.json"
@@ -184,26 +213,31 @@ function Invoke-ThemisPolicy {
         }
     }
 
-    if (-not (Test-Path -LiteralPath $PolicyPath -PathType Leaf)) {
+    if ($inMemory) {
+        $PolicyPath = '(in memory)'
+    }
+    elseif (-not (Test-Path -LiteralPath $PolicyPath -PathType Leaf)) {
         Write-Error "[Themis] Policy not found: $PolicyPath"
         return $null
     }
 
     if ($Strict) {
-        $problem = Get-ThemisPolicyStrictProblem -Path $PolicyPath
+        $problem = if ($inMemory) { Get-ThemisPolicyStrictProblem -InputObject $InputObject } else { Get-ThemisPolicyStrictProblem -Path $PolicyPath }
         if ($problem) {
             Write-Error $problem
             return $null
         }
     }
 
+    # An object in memory is read as its JSON would be, so both give the same rules.
     # -Encoding UTF8: the file is written as UTF-8, so it reads the same wherever it is opened.
-    $policy = Get-Content -LiteralPath $PolicyPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $policy = if ($inMemory) { $InputObject | ConvertTo-Json -Depth 20 | ConvertFrom-Json }
+    else { Get-Content -LiteralPath $PolicyPath -Raw -Encoding UTF8 | ConvertFrom-Json }
     if ($policy.Meta -and $null -ne $policy.Meta.SchemaVersion -and "$($policy.Meta.SchemaVersion)" -ne '1') {
         Write-Error "[Themis] $PolicyPath uses SchemaVersion $($policy.Meta.SchemaVersion); this version reads SchemaVersion 1."
         return
     }
-    $policyName = if ($policy.Meta.Name) { $policy.Meta.Name } else { [System.IO.Path]::GetFileNameWithoutExtension($PolicyPath) }
+    $policyName = if ($policy.Meta.Name) { $policy.Meta.Name } elseif ($inMemory) { 'In-memory policy' } else { [System.IO.Path]::GetFileNameWithoutExtension($PolicyPath) }
     $policyVersion = if ($policy.Meta.Version) { $policy.Meta.Version } else { "1.0.0" }
 
     Write-Verbose "Loaded Policy: $policyName v$policyVersion"
@@ -220,10 +254,13 @@ function Invoke-ThemisPolicy {
     $prior = @{}
 
     # 3. Execution
-    $run = New-ThemisPolicyRun -Prior $prior -BackupRules $backupRules -Facts $Facts -PolicyName $policyName -PolicyPath $PolicyPath -BackupPath $BackupPath -NoBackup:$NoBackup -RollbackOnFailure:$RollbackOnFailure
+    $run = New-ThemisPolicyRun -Prior $prior -BackupRules $backupRules -Facts $Facts -PolicyName $policyName -PolicyPath $PolicyPath -BackupPath $BackupPath -NoBackup:$NoBackup -RollbackOnFailure:$RollbackOnFailure -BackupMeta $custom
 
+    $index = 0
     foreach ($rule in $allRules) {
         $type = $rule._ProviderType
+        $index++
+        if ($OnProgress) { $null = & $OnProgress $rule $index $allRules.Count }
 
         Write-Verbose "Processing Rule: $($rule.ID) ($type)"
 
@@ -253,11 +290,14 @@ function Get-ThemisPolicyStrictProblem {
     .SYNOPSIS
         The error that -Strict reports for a policy with problems, or $null when the policy is valid.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Path')]
     [OutputType([string])]
-    param([Parameter(Mandatory = $true)][string]$Path)
+    param(
+        [Parameter(Mandatory = $true, ParameterSetName = 'Path')][string]$Path,
+        [Parameter(Mandatory = $true, ParameterSetName = 'Object')][object]$InputObject
+    )
 
-    $problems = @(Test-ThemisPolicy -Path $Path)
+    $problems = if ($PSCmdlet.ParameterSetName -eq 'Object') { @(Test-ThemisPolicy -InputObject $InputObject) } else { @(Test-ThemisPolicy -Path $Path) }
     if (-not $problems.Count) { return $null }
     return ("[Themis] The policy has $($problems.Count) problem(s) and -Strict is set; nothing was run. " +
         (@($problems | Select-Object -First 5 | ForEach-Object { "$($_.Section) $($_.ID): $($_.Problem)" }) -join ' | '))
@@ -279,7 +319,8 @@ function New-ThemisPolicyRun {
         [Parameter(Mandatory = $true)][string]$PolicyPath,
         [Parameter(Mandatory = $true)][string]$BackupPath,
         [switch]$NoBackup,
-        [switch]$RollbackOnFailure
+        [switch]$RollbackOnFailure,
+        $BackupMeta
     )
 
     return @{
@@ -293,6 +334,7 @@ function New-ThemisPolicyRun {
         BackupPath        = $BackupPath
         NoBackup          = [bool]$NoBackup
         RollbackOnFailure = [bool]$RollbackOnFailure
+        BackupMeta        = $BackupMeta
     }
 }
 
@@ -324,7 +366,7 @@ function Invoke-ThemisPolicyStep {
         if (@($res.Previous).Count -and -not $Run.NoBackup) {
             # The backup is written after every change, not at the end: if the run stops
             # halfway (error, Ctrl+C, power cut), the values changed so far can still be restored.
-            $Run.BackupFile = Save-ThemisBackup -Folder $Run.BackupPath -PolicyName $Run.PolicyName -PolicyPath $Run.PolicyPath -Entries $Run.BackupRules -File $Run.BackupFile -Confirm:$false
+            $Run.BackupFile = Save-ThemisBackup -Folder $Run.BackupPath -PolicyName $Run.PolicyName -PolicyPath $Run.PolicyPath -Entries $Run.BackupRules -File $Run.BackupFile -Custom $Run.BackupMeta -Confirm:$false
             foreach ($entry in $Run.BackupRules) { $entry.Result.Backup = $Run.BackupFile }
         }
 
@@ -430,6 +472,8 @@ function New-ThemisPolicyResult {
         Status          = $Result.Status
         IsCompliant     = $Result.IsCompliant
         Reason          = $Result.Reason
+        ReasonCode      = $Result.ReasonCode
+        ReasonData      = $Result.ReasonData
         Actual          = $Result.Actual
         Restorable      = $Result.Restorable
         RequiresRestart = $Result.RequiresRestart
