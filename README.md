@@ -194,7 +194,9 @@ Get-ThemisFact -ListAvailable | Format-Table Name, Description
 
 | Source | Facts |
 |---|---|
-| Windows | `OSBuild`, `OSName`, `DisplayVersion`, `IsElevated`, `UserIsAdministrator`, `DomainJoined`, `IsLaptop` |
+| Windows | `OSBuild`, `OSName`, `DisplayVersion`, `IsElevated`, `UserIsAdministrator`, `DomainJoined`, `IsLaptop`, `DeviceModel` (manufacturer and model), `LastBootTime` (local time) |
+| Volumes | `Volumes`: each volume with a drive letter as `{ DriveLetter, DeviceID, FileSystem, IsSystem, Encrypted }`. `Encrypted` is BitLocker protection on: with elevation it is read for every volume; without it, Explorer answers only for the account of the session, and `$null` for the others |
+| Keyboards | `KeyboardDevices`: the connected keyboards as `{ Name, DeviceID }` (an empty list when there are none) |
 | Firmware | `UefiFirmware`, `SecureBootOn`, `SecureBootCertsUpdated` (2023 certificates), `TpmPresent` |
 | Device Guard | `VbsCapable`, `VbsRunning`, `HvciRunning`, `CredentialGuardRunning`, `KernelStackProtection` (kernel-mode hardware-enforced stack protection), `KernelDmaProtection`, `HasDmaPorts` |
 | BitLocker | `BitLockerSystemDrive`, `BitLockerStartupPin` (needs elevation) |

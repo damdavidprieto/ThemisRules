@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-05
+
+### Added
+- `DeviceModel` fact (string, `$null` when empty or unreadable; no elevation needed): the manufacturer and the model of the computer, trimmed. It is read from the same Win32_ComputerSystem instance as `DomainJoined`, so that query is not repeated.
+- `LastBootTime` fact (`[datetime]`, local time, `$null` when unreadable; no elevation needed): when the computer last started, from Win32_OperatingSystem.
+- `Volumes` fact: the volumes with a drive letter, each one an object with `DriveLetter` (`E:`), `DeviceID`, `FileSystem`, `IsSystem` (the Windows volume, `Win32_Volume.BootVolume`) and `Encrypted` (BitLocker protection on). Elevated, the protection comes from Win32_EncryptableVolume. Without elevation it comes from Explorer, which only answers for the account of the session: a volume it does not answer for is `$null`. A volume without a drive letter is left out.
+- `KeyboardDevices` fact: the connected keyboards (Win32_PnPEntity of class Keyboard), each one an object with `Name` and `DeviceID`. An empty list when there is none, `$null` when they cannot be read.
+- Minor version: four new facts, backward compatible.
+
 ## [3.3.0] - 2026-12-05
 
 ### Added
