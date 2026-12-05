@@ -6,7 +6,7 @@
     .DESCRIPTION
         Each time Enforce changes at least one rule, it saves the previous values as a backup policy.
         This command lists those backups, newest first, with the time, the policy that was enforced,
-        the number of values recorded and the path to pass to Restore-ThemisBackup.
+        the number of values recorded, the data given with -BackupMeta (Custom) and the path to pass to Restore-ThemisBackup.
 
     .PARAMETER Path
         Folder to look in. Defaults to the folder Invoke-ThemisPolicy uses.
@@ -42,6 +42,7 @@
             Policy       = ($backup.Meta.Name -replace '^Backup before enforcing ', '')
             SourcePolicy = $backup.Meta.SourcePolicy
             Values       = $rules.Count
+            Custom       = $backup.Meta.Custom
             Path         = $file.FullName
         }
     }

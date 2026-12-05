@@ -7,11 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-05
+
+### Added
+- `Invoke-ThemisPolicy -InputObject`: a policy built in memory (a hashtable or an object with the sections of the JSON file). It is read the way its JSON would be, so `-Strict`, `DependsOn`, exceptions and backups work the same. Without `Meta.Name` it is named `In-memory policy`, and its path is `(in memory)`.
+- `ReasonCode` and `ReasonData` on the results of `Invoke-ThemisPolicy` and `Invoke-ThemisRule`: a stable code for why a rule has its status, and the values behind it (`Actual`, `Expected`, `ID`, `Name`, and more for some codes). `Reason` is unchanged. The codes are documented in the README.
+- `Export-ThemisReport -ReasonLabels`: the text of each reason code in your language, for the HTML and CSV reports, with `{Name}` placeholders for the values of `ReasonData`. The JSON report keeps the English reasons.
+- `Invoke-ThemisPolicy -BackupMeta`: your own data, saved in the backup under `Meta.Custom`. `Get-ThemisBackup` shows it as `Custom`, and it is part of `Meta.ContentHash`, so an edited copy is refused. Backups without it keep the hash they had.
+- `Invoke-ThemisPolicy -OnProgress`: a script block called before each rule with the rule, its position and the total.
+- `Compare-ThemisResult` reports `ExceptionExpired` (an accepted deviation ended because its last day had passed) and `ExceptionRemoved` (it was taken out before its last day). Each change has an `Exception` property with the deviation.
+
 ### Changed
+- The fact sources are read at the same time: the slowest pending one (Services, then Updates) in the calling process, the others in up to four background runspaces. Starting a runspace costs about half a second, so a run whose facts are all quick reads them one by one. Each source is still read once per run, and the values are the same, compared byte for byte. Reading every fact in a new process (`pwsh -NoProfile`, `Get-ThemisFact`, five runs each) went from a median of 6.0 s (range 5.7 to 6.8 s) to a median of 2.7 s (range 2.7 to 2.9 s). The L1 baseline audit does not change (between 2.4 and 2.9 s in both versions, three runs each): its rules read one operating system fact, so their time is in the providers.
+- The results of the L1 baseline audit are the same as before: IDs, statuses, compliance and reasons.
+- CSV reports write objects (the reason data, the exception) as JSON text, not as their type name.
+- The results of `Compare-ThemisResult` have an `Exception` property.
 - FirewallRule reads the ThemisRules rules once per run, in one CIM query, and reads each program through CIM (about 0.9 s instead of 3.4 to 4.1 s for a two-rule audit in a new process). The cmdlets stay as the fallback.
 - Facts: the DMA fact (KernelDmaProtection) and the Thunderbolt fact (HasDmaPorts) have their own sources, so reading the other virtualization facts no longer compiles the DMA helper (about a second in a new process).
 - UpdatesRecent and LastSecurityUpdateDays read only the update fields they use.
 - AppLocker: the module is loaded with -SkipEditionCheck, so PowerShell 7 does not start it in a Windows PowerShell session. The AppLocker audit in a new process drops from about 1.4 s to 0.25 s; the policy XML is the same.
+
+### Fixed
+- An exception whose `Until` is a date object, not text, was refused with an error. Both are read now.
 
 ## [3.1.2] - 2026-12-04
 

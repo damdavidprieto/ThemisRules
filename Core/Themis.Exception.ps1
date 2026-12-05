@@ -12,6 +12,27 @@
 # Statuses an exception covers: the rule was read and does not comply. Errors and unknown values are not hidden.
 $script:ThemisExceptedStatuses = 'Non-Compliant', 'MissingKey', 'MissingValue', 'MissingService', 'Manual'
 
+function Test-ThemisExceptionExpired {
+    <#
+    .SYNOPSIS
+        True when an exception (from a result) has an Until day that is over by the time of a run.
+    .DESCRIPTION
+        The rule is the one of Get-ThemisExceptionMap: an exception is valid through its whole last day. The time of the
+        later run is the Timestamp of its results; without one, now. False when the exception has no Until.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param($Exception, [string]$RunTimestamp)
+
+    $text = "$($Exception.Until)"
+    if (-not $text) { return $false }
+    $last = [datetime]::MinValue
+    if (-not [datetime]::TryParseExact($text, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, 'None', [ref]$last)) { return $false }
+    $at = [datetime]::MinValue
+    if (-not [datetime]::TryParseExact($RunTimestamp, 'yyyy-MM-dd HH:mm:ss', [cultureinfo]::InvariantCulture, 'None', [ref]$at)) { $at = Get-Date }
+    return $at -ge $last.AddDays(1)
+}
+
 function Get-ThemisExceptionMap {
     <#
     .SYNOPSIS
@@ -36,8 +57,10 @@ function Get-ThemisExceptionMap {
         if (-not $id -or [string]::IsNullOrWhiteSpace("$($entry.Reason)")) { throw "Every exception needs an ID and a Reason: $($entry | ConvertTo-Json -Compress)" }
         $until = $null
         if ($entry.Until) {
+            # A date given as an object is taken as it is; a text must be yyyy-MM-dd, whatever the culture.
             $parsed = [datetime]::MinValue
-            if (-not [datetime]::TryParseExact("$($entry.Until)", 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, 'None', [ref]$parsed)) { throw "Exception $id has an Until that is not a date (yyyy-MM-dd): $($entry.Until)" }
+            if ($entry.Until -is [datetime]) { $parsed = $entry.Until.Date }
+            elseif (-not [datetime]::TryParseExact("$($entry.Until)", 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, 'None', [ref]$parsed)) { throw "Exception $id has an Until that is not a date (yyyy-MM-dd): $($entry.Until)" }
             $until = $parsed
             # Valid through the whole last day.
             if ($Now -ge $until.AddDays(1)) {

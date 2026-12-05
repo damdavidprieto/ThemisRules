@@ -104,7 +104,9 @@ function Save-ThemisBackup {
         [Parameter(Mandatory = $true)][string]$PolicyName,
         [Parameter(Mandatory = $true)][string]$PolicyPath,
         [Parameter(Mandatory = $true)][object[]]$Entries,
-        [string]$File
+        [string]$File,
+        # Data of the caller, kept under Meta.Custom and part of the ContentHash (see Invoke-ThemisPolicy -BackupMeta).
+        $Custom
     )
 
     $stamp = Get-Date
@@ -124,6 +126,7 @@ function Save-ThemisBackup {
             Description  = 'Values that Invoke-ThemisPolicy -Mode Enforce changed, as they were before. Apply it with Restore-ThemisBackup to put them back.'
         }
     }
+    if ($null -ne $Custom) { $backup.Meta['Custom'] = $Custom }
     foreach ($group in $Entries | Group-Object Section) {
         $backup[$group.Name] = @($group.Group | ForEach-Object { $_.Rule })
     }
@@ -169,9 +172,13 @@ function Get-ThemisBackupHash {
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory = $true)]$Backup)
-    $parts = foreach ($name in @($Backup.PSObject.Properties.Name | Where-Object { $_ -ne 'Meta' } | Sort-Object)) {
-        "$name=$(ConvertTo-ThemisCanonicalText @($Backup.$name))"
-    }
+    $parts = @(foreach ($name in @($Backup.PSObject.Properties.Name | Where-Object { $_ -ne 'Meta' } | Sort-Object)) {
+            "$name=$(ConvertTo-ThemisCanonicalText @($Backup.$name))"
+        })
+    # The caller's data (Meta.Custom), when there is some: a backup without it keeps the hash it always had.
+    $meta = $Backup.Meta
+    $custom = if ($meta -is [System.Collections.IDictionary]) { $meta['Custom'] } elseif ($meta) { $meta.Custom } else { $null }
+    if ($null -ne $custom) { $parts += "Meta.Custom=$(ConvertTo-ThemisCanonicalText $custom)" }
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try { return [System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($parts -join "`n"))).Replace('-', '').ToLowerInvariant() }
     finally { $sha.Dispose() }

@@ -3,6 +3,8 @@
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
     $script:onWindows = [bool]$IsWindows
+    # Several tests here mock the readers. A background runspace runs the real readers, so the parallel reads are off in this file.
+    InModuleScope ThemisRules { $script:ThemisParallelFactReads = $false }
 }
 
 Describe 'Get-ThemisFact' {

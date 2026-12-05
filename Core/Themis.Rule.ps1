@@ -95,10 +95,65 @@ function Get-ThemisSeverity {
     return 'Medium'
 }
 
+# The field of a rule that says what its state should be, by provider type: the Expected value of its result.
+$script:ThemisExpectedFields = @{
+    Registry = @('Value'); Service = @('StartupType', 'State'); ServiceCheck = @('StartMode', 'Running'); AuditPolicy = @('Setting')
+    SecurityPolicy = @('Value'); UserRights = @('Principals'); FirewallProfile = @('Value'); Feature = @('State'); Process = @('State')
+    DefenderPreference = @('Value'); EventLog = @('MaxSizeMB'); ScheduledTask = @('Ensure'); RootCertificate = @('Ensure')
+    LocalGroupMember = @('Ensure'); FirewallRule = @('Ensure'); DnsOverHttps = @('ServerAddress'); SecureFolder = @('Sddl')
+    FileSignature = @('Publisher'); AppLocker = @('Mode'); Check = @('Expected'); DeviceInstall = @('AllowDeviceIds')
+}
+
+function Get-ThemisExpectedValue {
+    <#
+    .SYNOPSIS
+        The value a rule asks for (its Value, StartupType, Setting...), or $null when the rule has no such field.
+    #>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param([Parameter(Mandatory = $true)]$Rule, [Parameter(Mandatory = $true)][string]$Type)
+
+    foreach ($field in @($script:ThemisExpectedFields[$Type])) {
+        $property = $Rule.PSObject.Properties[$field]
+        if ($property -and $null -ne $property.Value) { return $property.Value }
+    }
+    return $null
+}
+
+function Set-ThemisReason {
+    <#
+    .SYNOPSIS
+        Sets the ReasonCode and ReasonData of a result: a stable code for why its status is what it is, and the values behind it.
+    .DESCRIPTION
+        The code is the status without hyphens (NonCompliant, Compliant, Fixed, MissingKey...), unless the caller gives one:
+        NotApplicable.Condition, Skipped.Dependency, Fixed.NotVerified. ReasonData has ID, Name, Actual (the value read),
+        Expected (the value the rule asks for, when the rule has one) and whatever -Extra adds.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Changes only the result it is given; changes nothing on the system.')]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][System.Collections.IDictionary]$Result,
+        [Parameter(Mandatory = $true)]$Rule,
+        [Parameter(Mandatory = $true)][string]$Type,
+        [string]$Code,
+        [System.Collections.IDictionary]$Extra = @{}
+    )
+
+    if (-not $Code) { $Code = "$($Result['Status'])" -replace '-', '' }
+    $data = [ordered]@{ ID = "$($Rule.ID)"; Name = $Rule.Name; Actual = $Result['Actual']; Expected = Get-ThemisExpectedValue -Rule $Rule -Type $Type }
+    if ($Rule.PSObject.Properties['Fact'] -and $Rule.Fact) { $data['Fact'] = "$($Rule.Fact)" }
+    foreach ($key in $Extra.Keys) { $data[$key] = $Extra[$key] }
+    $Result['ReasonCode'] = $Code
+    $Result['ReasonData'] = $data
+}
+
 function ConvertTo-ThemisExceptedResult {
     <#
     .SYNOPSIS
         Marks a result as Excepted when the rule has a valid exception and does not comply. Adds Exception to the result.
+    .DESCRIPTION
+        The ReasonCode becomes Excepted, and ReasonData keeps the values of the result plus Code (the code it had),
+        ExceptionReason, Owner and Until.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -107,6 +162,14 @@ function ConvertTo-ThemisExceptedResult {
     if ($Exception -and $Result.Status -in $script:ThemisExceptedStatuses) {
         $by = if ($Exception.Owner) { " by $($Exception.Owner)" } else { '' }
         $until = if ($Exception.Until) { " until $($Exception.Until)" } else { '' }
+        $data = [ordered]@{}
+        if ($Result.ReasonData) { foreach ($key in $Result.ReasonData.Keys) { $data[$key] = $Result.ReasonData[$key] } }
+        $data['Code'] = $Result.ReasonCode
+        $data['ExceptionReason'] = $Exception.Reason
+        $data['Owner'] = $Exception.Owner
+        $data['Until'] = $Exception.Until
+        $Result.ReasonCode = 'Excepted'
+        $Result.ReasonData = $data
         $Result.Reason = "Excepted$by$until`: $($Exception.Reason) ($($Result.Reason))"
         $Result.Status = 'Excepted'
     }
@@ -148,11 +211,12 @@ function Invoke-ThemisRuleCore {
         [hashtable]$Dependencies = @{}
     )
 
-    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null; Data = $null; Previous = @(); Condition = $null; Restorable = $null; RequiresRestart = $null; Verified = $null }
+    $result = [ordered]@{ Status = 'Unknown'; IsCompliant = $false; Reason = ''; Actual = $null; Data = $null; Previous = @(); Condition = $null; Restorable = $null; RequiresRestart = $null; Verified = $null; ReasonCode = $null; ReasonData = $null }
 
     $condition = Test-ThemisAppliesIf -Rule $Rule -Facts $Facts
     if ($condition) {
         $result.Status = 'NotApplicable'; $result.IsCompliant = $true; $result.Reason = $condition.Reason; $result.Condition = $condition
+        Set-ThemisReason -Result $result -Rule $Rule -Type $Type -Code 'NotApplicable.Condition' -Extra @{ Fact = $condition.Fact; Expected = $condition.Expected; Actual = $condition.Actual }
         return [pscustomobject]$result
     }
 
@@ -173,6 +237,7 @@ function Invoke-ThemisRuleCore {
             $result.Status = 'Skipped'
             $result.Reason = "Depends on $dependency, which $problem."
             $result.Condition = @{ DependsOn = "$dependency"; Status = $(if ($dep) { $dep.Status } else { $null }) }
+            Set-ThemisReason -Result $result -Rule $Rule -Type $Type -Code 'Skipped.Dependency' -Extra @{ DependsOn = "$dependency"; DependencyStatus = $(if ($dep) { $dep.Status } else { $null }) }
             return [pscustomobject]$result
         }
     }
@@ -218,5 +283,7 @@ function Invoke-ThemisRuleCore {
         $result.Restorable = $false
         Write-Warning "[Themis] $($Rule.ID) ($Type) was changed, but the provider returned no restore rules: the change cannot be undone."
     }
+    $code = if ($result.Status -eq 'Fixed' -and $result.Verified -eq $false) { 'Fixed.NotVerified' } else { $null }
+    Set-ThemisReason -Result $result -Rule $Rule -Type $Type -Code $code
     return [pscustomobject]$result
 }
