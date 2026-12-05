@@ -22,7 +22,7 @@ system only run on Windows (enforcement tests use Pester's temporary `TestRegist
   and to `Export-ModuleMember` in `ThemisRules.psm1`. The QA tests fail if the lists differ. Use an
   approved verb (`Get-Verb`) and a singular noun; keep an alias when renaming.
 - **Help:** every exported command needs comment-based help with a synopsis, a description, an
-  example and a description for each parameter (`Tests/QA/Module.Tests.ps1` checks it).
+  example and a description for each parameter (`tests/QA/Module.Tests.ps1` checks it).
 - **Analyzer:** the code must have no findings with `PSScriptAnalyzerSettings.psd1`. If a rule does not
   apply, suppress it on that function with `SuppressMessageAttribute` and a justification.
 - **Baselines:** rules in `Baselines/` need an ID, a level and, when it is not obvious, a `Description`
@@ -36,7 +36,7 @@ system only run on Windows (enforcement tests use Pester's temporary `TestRegist
   section to `Schema/ThemisPolicy.schema.json` and the README.
 - **Encoding:** read and write files with `-Encoding UTF8`, and save source files that contain
   non-ASCII characters as UTF-8 with BOM.
-- **Tests:** add or update tests in `Tests/`. The example policies in `Examples/` are audited by the
+- **Tests:** add or update tests in `tests/`. The example policies in `examples/` are audited by the
   tests, so they may only use sections that have a provider.
 - **Changelog:** describe the change under `## [Unreleased]` in `CHANGELOG.md`.
 
@@ -56,3 +56,9 @@ three secrets:
 2. Push a tag `v<version>`. The workflow checks that the tag matches the manifest, runs the build,
    signs every `.ps1`, `.psm1` and `.psd1` (and fails unless every signature is valid), publishes
    `output/ThemisRules` to the PowerShell Gallery and creates the GitHub release.
+
+## Test tags
+
+Every test file is tagged `CrossPlatform` (no system access), `Windows` (needs Windows) or `Slow` (more than about
+two seconds, or disk, registry or network). Tag new `Describe` blocks the same way. Use `./build.ps1 -ExcludeTag Slow` for a
+quick local run. A single test must take less than 10 seconds: `build.ps1` fails otherwise.

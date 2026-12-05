@@ -1,8 +1,8 @@
-﻿BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'CSV report and formula injection' {
+Describe 'CSV report and formula injection' -Tag 'Windows' {
     It 'writes values that start with a formula character as text, not as formulas' {
         $results = @(
             [PSCustomObject]@{ Policy = 'P'; ID = 'A'; Type = 'Registry'; Name = '=HYPERLINK("http://x","click")'; MacroLevel = 'L1'; Status = 'Non-Compliant'; IsCompliant = $false; Reason = '+1+1'; Actual = '-2' }
@@ -25,7 +25,7 @@ Describe 'CSV report and formula injection' {
     }
 }
 
-Describe 'Protected processes' {
+Describe 'Protected processes' -Tag 'Windows' {
     It 'refuses a process rule for <Name>' -TestCases @(
         @{ Name = 'lsass' }
         @{ Name = 'winlogon' }
@@ -45,7 +45,7 @@ Describe 'Protected processes' {
     }
 }
 
-Describe 'Invoke-ThemisPolicy surface' {
+Describe 'Invoke-ThemisPolicy surface' -Tag 'Windows' {
     It 'no longer accepts -Parallel' {
         (Get-Command Invoke-ThemisPolicy).Parameters.ContainsKey('Parallel') | Should -BeFalse
     }

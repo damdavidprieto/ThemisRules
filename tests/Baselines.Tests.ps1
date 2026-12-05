@@ -1,16 +1,16 @@
-﻿BeforeDiscovery {
+BeforeDiscovery {
     $script:baselineFiles = Get-ChildItem -Path (Join-Path $PSScriptRoot '../Baselines') -Filter '*.json' |
         ForEach-Object { @{ Name = $_.BaseName; Path = $_.FullName } }
     $script:isWindowsHost = [bool]$IsWindows
 }
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
     $schemaPath = Join-Path $PSScriptRoot '../Schema/ThemisPolicy.schema.json'
     $elevated = InModuleScope ThemisRules { Test-ThemisElevated }
 }
 
-Describe 'Baseline <Name>' -ForEach $baselineFiles {
+Describe 'Baseline <Name>' -ForEach $baselineFiles -Tag 'Windows', 'Slow' {
     BeforeAll {
         $text = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
         $policy = $text | ConvertFrom-Json
@@ -67,7 +67,7 @@ Describe 'Baseline <Name>' -ForEach $baselineFiles {
     }
 }
 
-Describe 'Invoke-ThemisPolicy -Baseline' {
+Describe 'Invoke-ThemisPolicy -Baseline' -Tag 'Windows', 'Slow' {
     It 'reports an unknown baseline and lists the available ones' {
         Invoke-ThemisPolicy -Baseline 'NoSuchBaseline' -ErrorVariable err -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         "$err" | Should -Match 'Windows-Workstation'

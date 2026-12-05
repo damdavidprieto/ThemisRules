@@ -1,10 +1,10 @@
-﻿# Reports: severity scores, other languages, and grouping.
+# Reports: severity scores, other languages, and grouping.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'Severity, references and scores' {
+Describe 'Severity, references and scores' -Tag 'Windows' {
     It 'adds Severity (Medium when not given) and References to the results, and warns about an unknown severity' -Skip:(-not $IsWindows) {
         New-Item -Path 'TestRegistry:\Sev' -Force | Out-Null
         $r = Invoke-ThemisRule -Type Registry -Rule @{ ID = 'S1'; Name = 'x'; Path = 'TestRegistry:\Sev'; ValueName = 'X'; Value = 1; Type = 'DWord'; Severity = 'High'; References = @('CIS 1.1.1') }
@@ -50,7 +50,7 @@ Describe 'Severity, references and scores' {
     }
 }
 
-Describe 'Reports in another language' {
+Describe 'Reports in another language' -Tag 'Windows' {
     BeforeAll {
         $script:results = @(
             [pscustomobject]@{ Policy = 'P'; ID = 'A'; Type = 'Registry'; Name = 'Uno'; Severity = 'High'; Status = 'Non-Compliant'; IsCompliant = $false; Reason = 'mal'; Category = '<b>Red</b>' }
@@ -81,7 +81,7 @@ Describe 'Reports in another language' {
     }
 }
 
-Describe 'Export-ThemisReport -GroupBy' {
+Describe 'Export-ThemisReport -GroupBy' -Tag 'Windows' {
     It 'writes a header row per group, in order, with its count of compliant rules' {
         $results = @(
             [pscustomobject]@{ Policy = 'Test'; ID = 'A1'; Type = 'Registry'; Name = 'a'; MacroLevel = 'L1'; Severity = 'Medium'; Status = 'Compliant'; Reason = 'ok'; IsCompliant = $true; Category = 'Beta' }
@@ -100,7 +100,7 @@ Describe 'Export-ThemisReport -GroupBy' {
     }
 }
 
-Describe 'Compare-ThemisResult -Path' {
+Describe 'Compare-ThemisResult -Path' -Tag 'Windows' {
     It 'writes the changes as an HTML page with the values encoded' {
         $before = @([pscustomobject]@{ ID = 'A'; Type = 'Registry'; Name = 'a <b>'; Status = 'Compliant'; IsCompliant = $true; Reason = 'ok' })
         $after = @([pscustomobject]@{ ID = 'A'; Type = 'Registry'; Name = 'a <b>'; Status = 'Non-Compliant'; IsCompliant = $false; Reason = 'changed & lost' })

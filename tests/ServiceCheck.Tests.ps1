@@ -1,10 +1,10 @@
-﻿# ServiceCheck rules: states, the rule outcomes, and that Enforce never changes a service.
+# ServiceCheck rules: states, the rule outcomes, and that Enforce never changes a service.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'ServiceCheck rules' {
+Describe 'ServiceCheck rules' -Tag 'CrossPlatform' {
     It 'is Compliant when the service matches every field' {
         Mock -ModuleName ThemisRules Get-ThemisServiceCheckState { @{ Installed = $true; StartMode = 'Auto'; Running = $true; HasRecovery = $true; Signer = 'Microsoft Corporation' } }
         $r = Invoke-ThemisRule -Type ServiceCheck -Rule @{ ID = 'SC-1'; Name = 'Dnscache'; StartMode = 'Auto'; Running = $true; Recovery = $true; Signer = 'Microsoft' } -Mode Audit

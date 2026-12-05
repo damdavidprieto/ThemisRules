@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 
     function New-PolicyFile {
         param([string]$Path, [hashtable]$Content)
@@ -13,7 +13,7 @@ BeforeAll {
     }
 }
 
-Describe 'Policies in memory (Invoke-ThemisPolicy -InputObject)' {
+Describe 'Policies in memory (Invoke-ThemisPolicy -InputObject)' -Tag 'Windows', 'Slow' {
     BeforeAll {
         $script:policy = @{
             Meta       = @{ Name = 'Memory check'; Version = '1.0.0' }
@@ -97,7 +97,7 @@ Describe 'Policies in memory (Invoke-ThemisPolicy -InputObject)' {
     }
 }
 
-Describe 'Reason codes of the results' {
+Describe 'Reason codes of the results' -Tag 'Windows', 'Slow' {
     It 'gives the code of each status, with the values behind it' {
         $check = @{ ID = 'R1'; Name = 'Secure Boot'; Fact = 'SecureBootOn'; Expected = $true }
         $ok = Invoke-ThemisRule -Type Check -Rule $check -Facts @{ SecureBootOn = $true } -NoFactCollection
@@ -132,7 +132,7 @@ Describe 'Reason codes of the results' {
     }
 }
 
-Describe 'Export-ThemisReport -ReasonLabels' {
+Describe 'Export-ThemisReport -ReasonLabels' -Tag 'Windows', 'Slow' {
     BeforeAll {
         $script:reportResults = @(
             [pscustomobject]@{ Policy = 'Labels'; ID = 'K1'; Type = 'Check'; Name = 'Secure Boot'; MacroLevel = $null; Severity = 'High'; Status = 'Compliant'; IsCompliant = $true; Reason = 'SecureBootOn is True.'; ReasonCode = 'Compliant'; ReasonData = [ordered]@{ Expected = $true; Actual = $true } }
@@ -166,7 +166,7 @@ Describe 'Export-ThemisReport -ReasonLabels' {
     }
 }
 
-Describe 'Backup metadata (-BackupMeta)' -Skip:(-not $IsWindows) {
+Describe 'Backup metadata (-BackupMeta)' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisMeta' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisMeta' -Name 'Level' -Value 7 -PropertyType DWord -Force | Out-Null
@@ -230,7 +230,7 @@ Describe 'Backup metadata (-BackupMeta)' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Restoring scheduled tasks and root certificates from a backup' {
+Describe 'Restoring scheduled tasks and root certificates from a backup' -Tag 'Windows', 'Slow' {
     BeforeAll {
         # A throwaway self-signed certificate, made only to have real certificate bytes; it is never installed.
         $rsa = [System.Security.Cryptography.RSA]::Create(2048)
@@ -281,7 +281,7 @@ Describe 'Restoring scheduled tasks and root certificates from a backup' {
     }
 }
 
-Describe 'Compare-ThemisResult' {
+Describe 'Compare-ThemisResult' -Tag 'Windows', 'Slow' {
     BeforeAll {
         $script:expiredOn = [pscustomobject]@{ ID = 'E1'; Reason = 'temporary'; Owner = 'IT'; Until = '2026-12-04' }
         $script:validUntil = [pscustomobject]@{ ID = 'E1'; Reason = 'temporary'; Owner = 'IT'; Until = '2099-12-31' }
@@ -338,7 +338,7 @@ Describe 'Compare-ThemisResult' {
     }
 }
 
-Describe 'Reading the fact sources in parallel' -Skip:(-not $IsWindows) {
+Describe 'Reading the fact sources in parallel' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'reads the same values as reading one by one, and caches each source once' {
         $outcome = InModuleScope ThemisRules {
             $sources = @('OS', 'Console', 'Firmware', 'DeviceGuard', 'Drivers', 'Disks', 'Services')

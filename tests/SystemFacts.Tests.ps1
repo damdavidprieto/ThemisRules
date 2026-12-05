@@ -1,10 +1,10 @@
 # Facts of the computer itself (3.4.0): DeviceModel, LastBootTime, Volumes and KeyboardDevices, read with simulated CIM and shell.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'System facts in the catalog' {
+Describe 'System facts in the catalog' -Tag 'Windows' {
     It 'lists each one with its own source and description' {
         $facts = Get-ThemisFact -ListAvailable
         ($facts | Where-Object Name -EQ 'DeviceModel').Source | Should -Be 'OS'
@@ -15,7 +15,7 @@ Describe 'System facts in the catalog' {
     }
 }
 
-Describe 'DeviceModel fact' {
+Describe 'DeviceModel fact' -Tag 'Windows' {
     It 'is the manufacturer and the model of Win32_ComputerSystem, trimmed' {
         Mock -ModuleName ThemisRules Get-CimInstance { [pscustomobject]@{ Manufacturer = 'LENOVO '; Model = '  20XW   Laptop '; PartOfDomain = $false } }
         $value = InModuleScope ThemisRules { (Read-ThemisOSFact).DeviceModel }
@@ -35,7 +35,7 @@ Describe 'DeviceModel fact' {
     }
 }
 
-Describe 'LastBootTime fact' {
+Describe 'LastBootTime fact' -Tag 'Windows' {
     It 'is the last boot time of Win32_OperatingSystem' {
         Mock -ModuleName ThemisRules Get-CimInstance { [pscustomobject]@{ LastBootUpTime = [datetime]'2026-12-01T08:30:00' } }
         $value = InModuleScope ThemisRules { (Read-ThemisBootFact).LastBootTime }
@@ -50,7 +50,7 @@ Describe 'LastBootTime fact' {
     }
 }
 
-Describe 'KeyboardDevices fact' {
+Describe 'KeyboardDevices fact' -Tag 'Windows' {
     It 'lists each connected keyboard with its name and device ID' {
         Mock -ModuleName ThemisRules Get-CimInstance { @(
                 [pscustomobject]@{ Name = 'HID Keyboard Device'; DeviceID = 'HID\VID_046D&PID_C31C\1' }
@@ -77,7 +77,7 @@ Describe 'KeyboardDevices fact' {
     }
 }
 
-Describe 'Volumes fact without elevation' {
+Describe 'Volumes fact without elevation' -Tag 'Windows' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $false }
         Mock -ModuleName ThemisRules Get-CimInstance {
@@ -117,7 +117,7 @@ Describe 'Volumes fact without elevation' {
     }
 }
 
-Describe 'Volumes fact with elevation' {
+Describe 'Volumes fact with elevation' -Tag 'Windows' {
     BeforeEach {
         Mock -ModuleName ThemisRules Test-ThemisElevated { $true }
         Mock -ModuleName ThemisRules Get-CimInstance {
@@ -139,7 +139,7 @@ Describe 'Volumes fact with elevation' {
     }
 }
 
-Describe 'Volumes fact failures' {
+Describe 'Volumes fact failures' -Tag 'Windows' {
     It 'is null when the volumes cannot be read' {
         Mock -ModuleName ThemisRules Get-CimInstance { throw 'Access denied' }
         $volumes = (InModuleScope ThemisRules { Read-ThemisVolumesFact }).Volumes

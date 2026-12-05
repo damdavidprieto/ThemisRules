@@ -8,6 +8,10 @@
     result. Publish that folder, never the repository root, so tests, docs and .git never reach
     the PowerShell Gallery.
 
+    The tests are tagged CrossPlatform (fast, no system access), Windows (need Windows) or Slow
+    (more than about 2 seconds, or disk, registry or network). The Slow tests run in pull requests
+    and in the nightly job; use -ExcludeTag Slow for a quick local run.
+
 .PARAMETER InstallDependencies
     Install Pester 5 and PSScriptAnalyzer for the current user first.
 
@@ -17,8 +21,23 @@
 .PARAMETER SkipTests
     Do not run the Pester tests.
 
+.PARAMETER SkipBuild
+    Do not copy the package to output/ThemisRules.
+
+.PARAMETER TestTag
+    Run only the tests with at least one of these tags.
+
+.PARAMETER ExcludeTag
+    Skip the tests with any of these tags.
+
+.PARAMETER TestResultPath
+    Write the test results as NUnit XML to this path (for CI).
+
 .EXAMPLE
     ./build.ps1 -InstallDependencies
+
+.EXAMPLE
+    ./build.ps1 -ExcludeTag Slow
 
 .EXAMPLE
     ./build.ps1 -SkipTests
@@ -27,13 +46,22 @@
 param(
     [switch]$InstallDependencies,
     [switch]$SkipAnalysis,
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$SkipBuild,
+    [string[]]$TestTag,
+    [string[]]$ExcludeTag,
+    [string]$TestResultPath
 )
 
 $ErrorActionPreference = 'Stop'
 $moduleName = 'ThemisRules'
-$testsPath = Join-Path $PSScriptRoot 'Tests'
+$testsPath = Join-Path $PSScriptRoot 'tests'
 $outputDir = Join-Path $PSScriptRoot "output/$moduleName"
+# The whole local run should take less than this; the CI jobs less than 90 seconds each.
+$budgetSeconds = 60
+# No single test may take longer than this.
+$maxTestSeconds = 10
+$started = [System.Diagnostics.Stopwatch]::StartNew()
 
 # Files and folders the module needs at runtime.
 $runtimeItems = @(
@@ -79,10 +107,34 @@ if (-not $SkipTests) {
     $config.Run.Path = $testsPath
     $config.Run.PassThru = $true
     $config.Output.Verbosity = 'Normal'
+    if ($TestTag) { $config.Filter.Tag = $TestTag }
+    if ($ExcludeTag) { $config.Filter.ExcludeTag = $ExcludeTag }
+    if ($TestResultPath) {
+        New-Item -ItemType Directory -Path (Split-Path $TestResultPath -Parent) -Force | Out-Null
+        $config.TestResult.Enabled = $true
+        $config.TestResult.OutputPath = $TestResultPath
+        $config.TestResult.OutputFormat = 'NUnitXml'
+    }
     $result = Invoke-Pester -Configuration $config
+
+    $slowest = @($result.Tests | Sort-Object { $_.Duration.TotalMilliseconds } -Descending | Select-Object -First 10)
+    if ($slowest) {
+        Write-Host 'Ten slowest tests:' -ForegroundColor Cyan
+        $slowest | ForEach-Object { '{0,8:N0} ms  {1}' -f $_.Duration.TotalMilliseconds, $_.ExpandedPath } | Out-Host
+    }
+    $tooSlow = @($result.Tests | Where-Object { $_.Duration.TotalSeconds -gt $maxTestSeconds })
+    if ($tooSlow) {
+        throw "$($tooSlow.Count) test(s) took more than $maxTestSeconds s: $(($tooSlow | ForEach-Object ExpandedPath) -join '; ')"
+    }
     if ($result.FailedCount -gt 0) {
         throw "$($result.FailedCount) test(s) failed."
     }
+    Write-Host ("Tests took {0:N1} s (local budget {1} s)." -f $started.Elapsed.TotalSeconds, $budgetSeconds) -ForegroundColor Cyan
+}
+
+if ($SkipBuild) {
+    Write-Host 'Skipped the package (-SkipBuild).' -ForegroundColor Yellow
+    return
 }
 
 Write-Host "Building $outputDir..." -ForegroundColor Cyan

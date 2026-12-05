@@ -1,11 +1,11 @@
-﻿# The rules of the shipped baseline are a contract: other tools refer to them by ID and rely on their values.
-# Tests/Data/baseline-rules.json holds, for every rule, its MacroLevel and its technical content (everything but
+# The rules of the shipped baseline are a contract: other tools refer to them by ID and rely on their values.
+# tests/Data/baseline-rules.json holds, for every rule, its MacroLevel and its technical content (everything but
 # name, description, caution and sources). A test fails when a rule disappears, changes its level or changes any
 # value, so such a change is made on purpose: update the snapshot in the same commit, and add a line under Changed
 # in the CHANGELOG saying what changed and why. New rules are allowed without touching the snapshot.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
     $script:module = Get-Module ThemisRules
     $path = (Get-ThemisBaseline -Name Windows-Workstation).Path
     $policy = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -31,7 +31,7 @@ BeforeAll {
     foreach ($entry in $snapshot.Rules.PSObject.Properties) { $script:known[$entry.Name] = $entry.Value }
 }
 
-Describe 'Windows workstation baseline: stable rules' {
+Describe 'Windows workstation baseline: stable rules' -Tag 'CrossPlatform' {
     It 'has no duplicate IDs' {
         $script:current.Count | Should -Be $script:ruleCount
     }

@@ -24,3 +24,6 @@ tmp/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Test results (build.ps1 -TestResultPath)
+test-results/

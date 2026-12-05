@@ -1,10 +1,10 @@
-﻿# DeviceGuard facts: the DMA and Thunderbolt facts have their own sources, so the others do not pay for them.
+# DeviceGuard facts: the DMA and Thunderbolt facts have their own sources, so the others do not pay for them.
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 }
 
-Describe 'Fact sources of the DeviceGuard family' {
+Describe 'Fact sources of the DeviceGuard family' -Tag 'Windows' {
     It 'reads the DMA and Thunderbolt facts from their own sources' {
         InModuleScope ThemisRules {
             $script:ThemisFactCatalog.KernelDmaProtection.Source | Should -Be 'DmaGuard'
@@ -22,7 +22,7 @@ Describe 'Fact sources of the DeviceGuard family' {
     }
 }
 
-Describe 'Kernel stack protection fact (KernelStackProtection)' {
+Describe 'Kernel stack protection fact (KernelStackProtection)' -Tag 'Windows' {
     It 'is a Device Guard fact, listed with its description' {
         $fact = Get-ThemisFact -ListAvailable | Where-Object Name -EQ 'KernelStackProtection'
         $fact.Source | Should -Be 'DeviceGuard'

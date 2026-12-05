@@ -1,5 +1,5 @@
-﻿BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1') -Force
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../ThemisRules.psd1')
 
     # TestRegistry: is a temporary registry key that Pester creates and deletes per block.
     function New-TestPolicy {
@@ -9,7 +9,7 @@
     }
 }
 
-Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows) {
+Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\Themis' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\Themis' -Name 'Hardened' -Value 1 -PropertyType DWord | Out-Null
@@ -67,7 +67,7 @@ Describe 'Invoke-ThemisPolicy' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Rule safety checks' -Skip:(-not $IsWindows) {
+Describe 'Rule safety checks' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     It 'refuses a registry rule whose Path points at the file system, even in Enforce mode' {
         $target = Join-Path $TestDrive 'not-a-key'
         $policy = New-TestPolicy -Path (Join-Path $TestDrive 'fs.json') -Content @{
@@ -100,7 +100,7 @@ Describe 'Rule safety checks' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Get-ThemisProvider' {
+Describe 'Get-ThemisProvider' -Tag 'Windows', 'Slow' {
     It 'ignores matching functions defined outside the module' {
         function global:Invoke-ThemisSpoofRule { param($Rule, $Mode) @{ Status = 'Compliant'; IsCompliant = $true } }
         try {
@@ -113,7 +113,7 @@ Describe 'Get-ThemisProvider' {
     }
 }
 
-Describe 'New-ThemisPolicy' {
+Describe 'New-ThemisPolicy' -Tag 'Windows', 'Slow' {
     It 'creates a policy that Invoke-ThemisPolicy can read without warnings' {
         $path = Join-Path $TestDrive 'new.json'
         New-ThemisPolicy -Path $path -Name 'Empty' | Should -Not -BeNullOrEmpty
@@ -137,7 +137,7 @@ Describe 'New-ThemisPolicy' {
     }
 }
 
-Describe 'Enforce with -WhatIf' -Skip:(-not $IsWindows) {
+Describe 'Enforce with -WhatIf' -Skip:(-not $IsWindows) -Tag 'Windows', 'Slow' {
     BeforeEach {
         New-Item -Path 'TestRegistry:\ThemisWhatIf' -Force | Out-Null
         New-ItemProperty -Path 'TestRegistry:\ThemisWhatIf' -Name 'Setting' -Value 1 -PropertyType DWord | Out-Null
@@ -153,9 +153,9 @@ Describe 'Enforce with -WhatIf' -Skip:(-not $IsWindows) {
     }
 }
 
-Describe 'Example policies' {
+Describe 'Example policies' -Tag 'Windows', 'Slow' {
     BeforeDiscovery {
-        $script:examplePolicies = Get-ChildItem -Path (Join-Path $PSScriptRoot '../Examples') -Filter '*.json' |
+        $script:examplePolicies = Get-ChildItem -Path (Join-Path $PSScriptRoot '../examples') -Filter '*.json' |
             ForEach-Object { @{ Name = $_.Name; Path = $_.FullName } }
     }
 
@@ -174,7 +174,7 @@ Describe 'Example policies' {
     }
 }
 
-Describe 'Export-ThemisReport' {
+Describe 'Export-ThemisReport' -Tag 'Windows', 'Slow' {
     BeforeAll {
         $results = @(
             [PSCustomObject]@{ Policy = 'P'; ID = 'A'; Type = 'Registry'; Name = 'Ok <rule>'; MacroLevel = 'L1'; Status = 'Compliant'; IsCompliant = $true; Reason = 'fine' },
@@ -207,7 +207,7 @@ Describe 'Export-ThemisReport' {
     }
 }
 
-Describe 'Test-ThemisPolicy -InputObject' {
+Describe 'Test-ThemisPolicy -InputObject' -Tag 'Windows', 'Slow' {
     It 'checks a policy in memory as it would check the same file' {
         $policy = @{ Meta = @{ Name = 'Mine'; Version = '1.0.0' }; ServiceRules = @(@{ ID = 'S1'; Name = 'Spooler'; StartupTyp = 'Disabled' }) }
         $fromObject = @(Test-ThemisPolicy -InputObject $policy)
@@ -220,7 +220,7 @@ Describe 'Test-ThemisPolicy -InputObject' {
     }
 }
 
-Describe 'Meta.SchemaVersion' {
+Describe 'Meta.SchemaVersion' -Tag 'Windows', 'Slow' {
     It 'accepts policy format 1 and refuses a newer one' {
         $policy = @{ Meta = @{ Name = 'v'; Version = '1.0.0'; SchemaVersion = 1 }; ServiceRules = @(@{ ID = 'S1'; Name = 'RemoteRegistry'; StartupType = 'Disabled' }) }
         @(Test-ThemisPolicy -InputObject $policy).Count | Should -Be 0
